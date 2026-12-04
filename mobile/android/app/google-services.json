@@ -1,0 +1,62 @@
+{
+  "project_info": {
+    "project_number": "688085618315",
+    "project_id": "crypto-iris-477222-u4",
+    "storage_bucket": "crypto-iris-477222-u4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:688085618315:android:58f5eca10302ebfe7f4e8e",
+        "android_client_info": {
+          "package_name": "com.example.tecbus"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "688085618315-os885m5q2ibj2g5cdve5t5qk6tl2ppp2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.tecbus",
+            "certificate_hash": "824e047ab3ced4f155f1029a8f1e39ddc2b71ef2"
+          }
+        },
+        {
+          "client_id": "688085618315-t3kgek27qc9u2h5sgrcrb8ics7fd5l9o.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.tecbus",
+            "certificate_hash": "931d0d6cad8558003b9675a9f95694b4f13daed0"
+          }
+        },
+        {
+          "client_id": "688085618315-icupvp2gfjljfsdq5er5aluppnsgjc70.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB4aUCakj1nkUBYAbbsaTKm_Jo15ngRL04"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "688085618315-icupvp2gfjljfsdq5er5aluppnsgjc70.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "688085618315-jt9ci81m3gfpb2ii97797f0j2hdletlr.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.tecbus"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
