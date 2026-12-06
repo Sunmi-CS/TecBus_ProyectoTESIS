@@ -84,9 +84,9 @@ class AppStrings {
   String get lineWest       => isEs ? 'LÍNEA OESTE:'         : 'WEST LINE:';
 
   // ─── Acceso ─────────────────────────────────────────────────────────────────
-  String get campusAccess     => isEs ? 'ACCESO AL CAMPUS'             : 'CAMPUS ACCESS';
+  String get campusAccess     => isEs ? 'ACCESO AL BUS'             : 'CAMPUS ACCESS';
   String get facialTitle      => isEs ? 'Acceso por reconocimiento facial' : 'Facial recognition access';
-  String get facialSubtitle   => isEs ? 'El ingreso al campus se realiza mediante las cámaras ubicadas en los puntos de acceso:' : 'Campus entry is done via cameras at access points:';
+  String get facialSubtitle   => isEs ? 'El ingreso al bus se realiza mediante las cámaras ubicadas en los puntos de acceso:' : 'Campus entry is done via cameras at access points:';
   String get facialOk         => isEs ? 'Sistema facial operativo'     : 'Facial system operational';
   String get facialFail       => isEs ? 'Sistema facial no disponible' : 'Facial system unavailable';
 

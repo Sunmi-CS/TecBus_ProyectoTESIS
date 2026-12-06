@@ -676,7 +676,7 @@ class _FacialScanScreenState extends ConsumerState<FacialScanScreen>
       onNotificationTap: () => Navigator.push(context,
           MaterialPageRoute(builder: (_) => const NotificationsScreen())),
       onProfileTap: () {},
-      subtitle: 'ACCESO AL CAMPUS',
+      subtitle: 'ACCESO AL BUS',
       routeName: 'Reconocimiento facial',
     );
   }
