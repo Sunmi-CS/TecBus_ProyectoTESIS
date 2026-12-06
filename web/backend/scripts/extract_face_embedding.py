@@ -12,11 +12,21 @@ os.environ['TF_ENABLE_ONEDNN_OPTS'] = '0'
 import cv2
 import numpy as np
 
+Interpreter = None
 try:
-    import tensorflow as tf
-except Exception as e:
-    print(json.dumps({"ok": False, "error": f"Error importando tensorflow: {str(e)}"}))
-    sys.exit(1)
+    from ai_edge_litert.interpreter import Interpreter as _LiteRTInterpreter
+    Interpreter = _LiteRTInterpreter
+except Exception:
+    try:
+        from tflite_runtime.interpreter import Interpreter as _TFLiteInterpreter
+        Interpreter = _TFLiteInterpreter
+    except Exception:
+        try:
+            import tensorflow as tf
+            Interpreter = tf.lite.Interpreter
+        except Exception as e:
+            print(json.dumps({"ok": False, "error": f"Error importando intérprete TFLite/TensorFlow: {str(e)}"}))
+            sys.exit(1)
 
 def l2_normalize(vector: np.ndarray) -> np.ndarray:
     norm = np.linalg.norm(vector)
@@ -112,7 +122,7 @@ def main():
     input_tensor = np.expand_dims(face, axis=0)
 
     # Inferencia TFLite
-    interpreter = tf.lite.Interpreter(model_path=model_path)
+    interpreter = Interpreter(model_path=model_path)
     interpreter.allocate_tensors()
     input_details = interpreter.get_input_details()
     output_details = interpreter.get_output_details()

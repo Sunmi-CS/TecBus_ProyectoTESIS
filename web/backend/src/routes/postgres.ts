@@ -17,7 +17,10 @@ const router = Router();
 export function extractEmbeddingWithPython(base64OrPath: string): Promise<number[] | null> {
   return new Promise((resolve) => {
     try {
-      const pythonExe = process.env.PYTHON_PATH || 'C:\\Users\\Usuario\\AppData\\Local\\Programs\\Python\\Python310\\python.exe';
+      const defaultPython = process.platform === 'win32'
+        ? 'C:\\Users\\Usuario\\AppData\\Local\\Programs\\Python\\Python310\\python.exe'
+        : 'python3';
+      const pythonExe = process.env.PYTHON_PATH || defaultPython;
       const scriptPath = path.resolve(__dirname, '../../scripts/extract_face_embedding.py');
 
       const isBase64 = base64OrPath.startsWith('data:image') || base64OrPath.length > 300;
@@ -3018,7 +3021,7 @@ router.post('/pasajeros/validar-rostro', async (req: Request, res: Response) => 
             VALUES ($1, $2, NOW())
             ON CONFLICT DO NOTHING
           `, [viajeId, pasajero.uid]);
-        } catch (_) {}
+        } catch (_) { }
       }
 
       // Incrementar aforo en buses
