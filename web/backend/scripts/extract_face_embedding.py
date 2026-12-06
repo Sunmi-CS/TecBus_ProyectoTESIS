@@ -72,8 +72,6 @@ def main():
         current_dir = Path(__file__).resolve().parent
         # Probar en mobile/assets/models o mobile/backend/models
         possible_paths = [
-            current_dir.parents[2] / "mobile" / "assets" / "models" / "mobilefacenet.tflite",
-            current_dir.parents[2] / "mobile" / "backend" / "models" / "mobilefacenet.tflite",
             current_dir.parent / "models" / "mobilefacenet.tflite",
         ]
         if len(current_dir.parents) > 2:
