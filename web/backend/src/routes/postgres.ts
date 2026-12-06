@@ -6,6 +6,8 @@
 
 import { Router, Request, Response } from 'express';
 import { spawn } from 'child_process';
+import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import pool, { query } from '../config/db';
 import { supabaseAdmin } from '../config/supabase-admin';
@@ -13,9 +15,17 @@ import { requireRole, verifyToken, AuthRequest } from '../middleware/auth';
 
 const router = Router();
 
-// Función auxiliar para extraer embedding de 128-d con MobileFaceNet (Python 3.10 + TensorFlow Lite)
+// Función auxiliar para extraer embedding de 128-d con MobileFaceNet (Python + TFLite)
 export function extractEmbeddingWithPython(base64OrPath: string): Promise<number[] | null> {
   return new Promise((resolve) => {
+    let tmpImagePath: string | null = null;
+    const cleanup = () => {
+      if (tmpImagePath) {
+        try { fs.unlinkSync(tmpImagePath); } catch { }
+        tmpImagePath = null;
+      }
+    };
+
     try {
       const defaultPython = process.platform === 'win32'
         ? 'C:\\Users\\Usuario\\AppData\\Local\\Programs\\Python\\Python310\\python.exe'
@@ -24,12 +34,21 @@ export function extractEmbeddingWithPython(base64OrPath: string): Promise<number
       const scriptPath = path.resolve(__dirname, '../../scripts/extract_face_embedding.py');
 
       const isBase64 = base64OrPath.startsWith('data:image') || base64OrPath.length > 300;
-      const args = [
-        scriptPath,
-        isBase64 ? '--base64' : '--image',
-        base64OrPath
-      ];
+      let imageArg = base64OrPath;
 
+      if (isBase64) {
+        const rawB64 = base64OrPath.includes('base64,')
+          ? base64OrPath.split('base64,')[1]
+          : base64OrPath;
+        tmpImagePath = path.join(
+          os.tmpdir(),
+          `tecbus_face_${Date.now()}_${Math.random().toString(36).slice(2)}.jpg`
+        );
+        fs.writeFileSync(tmpImagePath, Buffer.from(rawB64, 'base64'));
+        imageArg = tmpImagePath;
+      }
+
+      const args = [scriptPath, '--image', imageArg];
       const pyProcess = spawn(pythonExe, args);
       let output = '';
       let errorOutput = '';
@@ -37,32 +56,35 @@ export function extractEmbeddingWithPython(base64OrPath: string): Promise<number
       pyProcess.stdout.on('data', (data) => { output += data.toString(); });
       pyProcess.stderr.on('data', (data) => { errorOutput += data.toString(); });
 
-      pyProcess.on('close', (code) => {
-        try {
-          const lines = output.trim().split('\n');
-          const lastLine = lines[lines.length - 1];
-          const parsed = JSON.parse(lastLine);
-          if (parsed.ok && Array.isArray(parsed.embedding) && parsed.embedding.length === 128) {
-            resolve(parsed.embedding);
-          } else {
-            console.warn('[extractEmbeddingWithPython] No embedding retornado:', parsed);
+        pyProcess.on('close', () => {
+          cleanup();
+          try {
+            const lines = output.trim().split('\n');
+            const lastLine = lines[lines.length - 1];
+            const parsed = JSON.parse(lastLine);
+            if (parsed.ok && Array.isArray(parsed.embedding) && parsed.embedding.length === 128) {
+              resolve(parsed.embedding);
+            } else {
+              console.warn('[extractEmbeddingWithPython] No embedding retornado:', parsed);
+              resolve(null);
+            }
+          } catch (e) {
+            console.warn('[extractEmbeddingWithPython] Fallo parseando JSON de Python:', output || errorOutput);
             resolve(null);
           }
-        } catch (e) {
-          console.warn('[extractEmbeddingWithPython] Fallo parseando JSON de Python:', output || errorOutput);
-          resolve(null);
-        }
-      });
+        });
 
-      pyProcess.on('error', (err) => {
-        console.warn('[extractEmbeddingWithPython] Error ejecutando Python:', err);
+        pyProcess.on('error', (err) => {
+          cleanup();
+          console.warn('[extractEmbeddingWithPython] Error ejecutando Python:', err);
+          resolve(null);
+        });
+      } catch (err) {
+        cleanup();
+        console.warn('[extractEmbeddingWithPython] Excepción:', err);
         resolve(null);
-      });
-    } catch (err) {
-      console.warn('[extractEmbeddingWithPython] Excepción:', err);
-      resolve(null);
-    }
-  });
+      }
+    });
 }
 
 async function procesarAbordaje(viajeId: string | number, pasajeroUid: string, esSimulacion: boolean = false) {
