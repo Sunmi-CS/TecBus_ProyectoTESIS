@@ -13,6 +13,20 @@ import '../providers/passenger_providers.dart';
 import '../providers/routes_provider.dart';
 import '../screens/routes/route_detail_screen.dart';
 
+class _TurnPalette {
+  final Color primary;
+  final Color dark;
+  final Color softBg;
+  final Color badgeText;
+
+  const _TurnPalette({
+    required this.primary,
+    required this.dark,
+    required this.softBg,
+    required this.badgeText,
+  });
+}
+
 class BusCardPassenger extends ConsumerWidget {
   final InstitutionRouteModel route;
 
@@ -21,10 +35,42 @@ class BusCardPassenger extends ConsumerWidget {
     required this.route,
   });
 
+  _TurnPalette _getTurnPalette(String turn) {
+    switch (turn.toLowerCase()) {
+      case 'noche':
+        // Azul clarito
+        return const _TurnPalette(
+          primary: Color(0xFF38BDF8),
+          dark: Color(0xFF0284C7),
+          softBg: Color(0xFFE0F2FE),
+          badgeText: Color(0xFF0369A1),
+        );
+      case 'tarde':
+        // Amarillo mostaza vivo
+        return const _TurnPalette(
+          primary: Color(0xFFEAB308),
+          dark: Color(0xFFCA8A04),
+          softBg: Color(0xFFFEF3C7),
+          badgeText: Color(0xFFA16207),
+        );
+      case 'manana':
+      case 'dia':
+      default:
+        // Verde (Día / Mañana)
+        return const _TurnPalette(
+          primary: Color(0xFF22C55E),
+          dark: Color(0xFF16A34A),
+          softBg: Color(0xFFDCFCE7),
+          badgeText: Color(0xFF15803D),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings      = ref.watch(stringsProvider);
     final isSubscribed = ref.watch(subscribedRoutesProvider).contains(route.id);
+    final palette      = _getTurnPalette(route.turn);
 
     // Escucha en vivo por route.id (Firebase RTDB) con respaldo de PostgreSQL buses_activos
     final rtdbAsync = ref.watch(busLocationStreamProvider(route.id));
@@ -47,6 +93,8 @@ class BusCardPassenger extends ConsumerWidget {
       return null;
     });
 
+    final Color ctaColor = isSubscribed ? const Color(0xFF16A34A) : palette.dark;
+
     return GestureDetector(
       onTap: () {
         Navigator.push(
@@ -59,150 +107,298 @@ class BusCardPassenger extends ConsumerWidget {
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
-          color:        Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: palette.primary.withValues(alpha: 0.25), width: 1.2),
           boxShadow: [
             BoxShadow(
-              color:      Colors.black.withValues(alpha: 0.05),
-              blurRadius: 10,
-              offset:     const Offset(0, 4),
+              color: palette.dark.withValues(alpha: 0.08),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ── Encabezado (Zona y Turno) ──────────────────────────────────
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color:        AppColors.primary.withValues(alpha: 0.05),
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(children: [
-                    const Icon(Iconsax.routing, size: 18, color: AppColors.primary),
-                    const SizedBox(width: 8),
-                    Text(route.zoneLabel,
-                        style: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.bold,
-                            color: AppColors.primary)),
-                  ]),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color:        _getTurnColor(route.turn).withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(8),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: Stack(
+            children: [
+              // Detalle decorativo inferior derecho (como en el diseño de referencia)
+              Positioned(
+                right: -18,
+                bottom: -22,
+                child: Container(
+                  width: 110,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    color: palette.softBg.withValues(alpha: 0.85),
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(60),
                     ),
-                    child: Text(route.turnLabel,
-                        style: TextStyle(
-                            fontSize: 10, fontWeight: FontWeight.bold,
-                            color: _getTurnColor(route.turn))),
                   ),
-                ],
+                ),
               ),
-            ),
-
-            // ── Cuerpo ─────────────────────────────────────────────────────
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(route.name,
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary)),
-                  const SizedBox(height: 12),
-
-                  Row(children: [
-                    _InfoItem(icon: Iconsax.bus,      label: route.busTypeLabel),
-                    const SizedBox(width: 16),
-                    _InfoItem(icon: Iconsax.clock,
-                        label: '${strings.departure} ${route.departureTime}'),
-                  ]),
-                  const SizedBox(height: 8),
-                  _InfoItem(icon: Iconsax.calendar_1,
-                      label: '${strings.days} ${route.days}'),
-                  const SizedBox(height: 12),
-
-                  // ── BADGE DE ESTADO EN VIVO (RTDB) ──────────────────────
-                  _LiveStatusBadge(busLocationAsync: busLocationAsync),
-
-                  const SizedBox(height: 16),
-                  const Divider(height: 1, color: AppColors.border),
-                  const SizedBox(height: 12),
-
-                  // ── Botones ─────────────────────────────────────────────
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      TextButton(
-                        onPressed: () {
-                          ref
-                              .read(subscribedRoutesProvider.notifier)
-                              .toggle(route.id);
-                        },
-                        style: TextButton.styleFrom(
-                          foregroundColor: isSubscribed
-                              ? AppColors.success
-                              : AppColors.primary,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            side: BorderSide(
-                              color: isSubscribed
-                                  ? AppColors.success
-                                  : AppColors.primary,
-                              width: 1,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ── Encabezado (Pill Zona + Pill Turno) ─────────────────────
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                            decoration: BoxDecoration(
+                              color: palette.softBg,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.directions_bus_rounded, size: 16, color: palette.dark),
+                                Container(
+                                  width: 1,
+                                  height: 14,
+                                  margin: const EdgeInsets.symmetric(horizontal: 8),
+                                  color: palette.dark.withValues(alpha: 0.28),
+                                ),
+                                Flexible(
+                                  child: Text(
+                                    route.zoneLabel.toUpperCase(),
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: palette.badgeText,
+                                      letterSpacing: 0.3,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(isSubscribed
-                              ? Icons.check_circle
-                              : Icons.notifications_none,
-                              size: 16),
-                          const SizedBox(width: 6),
-                          Text(
-                              isSubscribed
-                                  ? strings.subscribed
-                                  : strings.subscribe,
-                              style: const TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.bold)),
-                        ]),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: palette.softBg,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: palette.primary.withValues(alpha: 0.45)),
+                          ),
+                          child: Text(
+                            route.turnLabel.toUpperCase(),
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              color: palette.badgeText,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    // ── Nombre de Ruta ──────────────────────────────────────────
+                    Text(
+                      route.name.toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF0F172A),
+                        letterSpacing: 0.2,
+                        height: 1.25,
                       ),
-                      Row(children: [
-                        Text(strings.viewMore,
-                            style: const TextStyle(
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // ── Fila: Tipo de Bus | Hora de Salida ──────────────────────
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 10,
+                      runSpacing: 8,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(5),
+                              decoration: BoxDecoration(
+                                color: palette.softBg,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(Icons.directions_bus_filled_rounded,
+                                  size: 13, color: palette.dark),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              route.busTypeLabel,
+                              style: const TextStyle(
                                 fontSize: 13,
+                                color: Color(0xFF334155),
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary)),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.arrow_forward_ios,
-                            size: 12, color: AppColors.textSecondary),
-                      ]),
-                    ],
-                  ),
-                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        Container(
+                          width: 1,
+                          height: 16,
+                          color: const Color(0xFFCBD5E1),
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Iconsax.clock, size: 15, color: Color(0xFF64748B)),
+                            const SizedBox(width: 5),
+                            Text(
+                              strings.departure,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: Color(0xFF475569),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: palette.softBg,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Text(
+                                route.departureTime,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: palette.badgeText,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 9),
+
+                    // ── Días de operación ───────────────────────────────────────
+                    _InfoItem(
+                      icon: Iconsax.calendar_1,
+                      label: '${strings.days} ${route.days}',
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    // ── BADGE DE ESTADO EN VIVO (RTDB) ──────────────────────────
+                    _LiveStatusBadge(busLocationAsync: busLocationAsync),
+
+                    const SizedBox(height: 14),
+
+                    // ── Botones inferiores (SUSCRIBIRSE / Ver más) ──────────────
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 6,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              ref
+                                  .read(subscribedRoutesProvider.notifier)
+                                  .toggle(route.id);
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: ctaColor,
+                              foregroundColor: Colors.white,
+                              elevation: 2,
+                              shadowColor: ctaColor.withValues(alpha: 0.35),
+                              padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  isSubscribed
+                                      ? Icons.notifications_active_rounded
+                                      : Icons.notifications_none_rounded,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 7),
+                                Flexible(
+                                  child: Text(
+                                    (isSubscribed ? strings.subscribed : strings.subscribe)
+                                        .toUpperCase(),
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.4,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          flex: 4,
+                          child: OutlinedButton(
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => RouteDetailScreen(route: route),
+                                ),
+                              );
+                            },
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: palette.dark,
+                              backgroundColor: Colors.white.withValues(alpha: 0.92),
+                              side: BorderSide(color: palette.dark.withValues(alpha: 0.55), width: 1.2),
+                              padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    strings.viewMore,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: palette.badgeText,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(Icons.chevron_right_rounded, size: 17, color: palette.dark),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
-  }
-
-  Color _getTurnColor(String turn) {
-    switch (turn) {
-      case 'manana': return Colors.orange;
-      case 'tarde':  return Colors.blue;
-      case 'noche':  return Colors.indigo;
-      default:       return AppColors.primary;
-    }
   }
 }
 
@@ -223,16 +419,15 @@ class _LiveStatusBadge extends StatelessWidget {
         pulse: true,
       ),
       error: (_, __) => _buildPill(
-        color: Colors.grey.shade400,
+        color: Colors.grey.shade500,
         icon:  Icons.wifi_off_rounded,
         text:  'Sin conexión',
       ),
       data: (loc) {
         if (loc == null) {
-          // Nodo no existe → bus no iniciado
           return _buildPill(
             color: const Color(0xFF64748B),
-            icon:  Icons.wifi_off_rounded,
+            icon:  Icons.pause_circle_outline_rounded,
             text:  'Unidad en standby (No activa)',
           );
         }
@@ -256,40 +451,58 @@ class _LiveStatusBadge extends StatelessWidget {
 
   Widget _buildOnRoute() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
-        color:        AppColors.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(8),
-        border:       Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+        color:        const Color(0xFFECFDF5),
+        borderRadius: BorderRadius.circular(14),
+        border:       Border.all(color: const Color(0xFFA7F3D0)),
       ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        // Punto pulsante verde
+      child: Row(children: [
         TweenAnimationBuilder<double>(
-          tween:    Tween(begin: 0.6, end: 1.0),
+          tween:    Tween(begin: 0.65, end: 1.0),
           duration: const Duration(milliseconds: 800),
           curve:    Curves.easeInOut,
           builder:  (_, v, child) => Transform.scale(scale: v, child: child),
           child: Container(
             width: 9, height: 9,
             decoration: const BoxDecoration(
-              color: AppColors.success, shape: BoxShape.circle,
+              color: Color(0xFF16A34A), shape: BoxShape.circle,
             ),
           ),
         ),
         const SizedBox(width: 8),
-        const Text('🚌  Bus en ruta  —  ',
-            style: TextStyle(
-                fontSize: 10, fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary)),
-        const Text('LIVE',
-            style: TextStyle(
-                fontSize: 10, fontWeight: FontWeight.w900,
-                color: AppColors.success)),
+        const Icon(Icons.directions_bus_rounded, size: 15, color: Color(0xFF15803D)),
         const SizedBox(width: 6),
-        const Text('Llegando a paraderos',
+        const Text('Bus en ruta',
             style: TextStyle(
-                fontSize: 10, fontWeight: FontWeight.w600,
-                color: AppColors.textSecondary)),
+                fontSize: 11.5, fontWeight: FontWeight.w800,
+                color: Color(0xFF0F172A))),
+        Container(
+          width: 1,
+          height: 12,
+          margin: const EdgeInsets.symmetric(horizontal: 8),
+          color: const Color(0xFFCBD5E1),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          decoration: BoxDecoration(
+            color: const Color(0xFFDCFCE7),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: const Text('LIVE',
+              style: TextStyle(
+                  fontSize: 10, fontWeight: FontWeight.w900,
+                  color: Color(0xFF16A34A))),
+        ),
+        const SizedBox(width: 6),
+        const Expanded(
+          child: Text('Llegando a paraderos',
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: 11, fontWeight: FontWeight.w600,
+                  color: Color(0xFF475569))),
+        ),
       ]),
     );
   }
@@ -301,17 +514,21 @@ class _LiveStatusBadge extends StatelessWidget {
     bool              pulse = false,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color:        const Color(0xFFF1F5F9),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 14, color: color),
-        const SizedBox(width: 6),
-        Text(text,
-            style: TextStyle(
-                fontSize: 10, fontWeight: FontWeight.w600, color: color)),
+        Icon(icon, size: 15, color: color),
+        const SizedBox(width: 7),
+        Flexible(
+          child: Text(text,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: 11, fontWeight: FontWeight.w600, color: color)),
+        ),
       ]),
     );
   }
@@ -328,12 +545,15 @@ class _InfoItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(icon, size: 14, color: AppColors.textHint),
+      Icon(icon, size: 15, color: const Color(0xFF64748B)),
       const SizedBox(width: 6),
-      Text(label,
-          style: const TextStyle(
-              fontSize: 12, color: AppColors.textSecondary,
-              fontWeight: FontWeight.w500)),
+      Flexible(
+        child: Text(label,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+                fontSize: 12.5, color: Color(0xFF475569),
+                fontWeight: FontWeight.w500)),
+      ),
     ]);
   }
 }
