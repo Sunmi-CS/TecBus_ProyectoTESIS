@@ -1,4 +1,4 @@
-FROM node:20-bookworm-slim
+FROM node:22-bookworm-slim
 
 # Instalar Python 3 + dependencias nativas mínimas para OpenCV / TFLite
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -13,12 +13,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir --upgrade pip \
     && /opt/venv/bin/pip install --no-cache-dir \
-       numpy \
-       opencv-python-headless \
-       ai-edge-litert
+    numpy \
+    opencv-python-headless \
+    ai-edge-litert
 
 ENV PYTHON_PATH=/opt/venv/bin/python
-ENV NODE_ENV=production
 
 WORKDIR /app
 
@@ -27,6 +26,8 @@ RUN npm ci
 
 COPY . .
 RUN npm run build
+
+ENV NODE_ENV=production
 
 EXPOSE 3000
 
