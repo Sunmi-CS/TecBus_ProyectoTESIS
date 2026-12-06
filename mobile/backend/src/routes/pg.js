@@ -261,6 +261,36 @@ router.get('/rutas/:id', async (req, res) => {
   }
 });
 
+// GET /api/pg/rutas/:id/paraderos — Paraderos ordenados de una ruta
+router.get('/rutas/:id/paraderos', async (req, res) => {
+  const { id } = req.params;
+  try {
+    const paraderosRes = await db.query(
+      `SELECT id, ruta_id, codigo, nombre, especificacion, orden, latitud, longitud, tiempo_estimado_minutos
+       FROM public.paraderos
+       WHERE ruta_id = $1
+       ORDER BY orden ASC`,
+      [id]
+    );
+    const stops = paraderosRes.rows.map((p) => ({
+      id: p.id,
+      ruta_id: p.ruta_id,
+      codigo: p.codigo,
+      nombre: p.nombre,
+      especificacion: p.especificacion || '',
+      orden: Number(p.orden) || 0,
+      latitud: parseFloat(p.latitud) || 0,
+      longitud: parseFloat(p.longitud) || 0,
+      lat: parseFloat(p.latitud) || 0,
+      lng: parseFloat(p.longitud) || 0,
+      tiempo_estimado_minutos: Number(p.tiempo_estimado_minutos) || 0,
+    }));
+    res.json({ status: 'OK', total: stops.length, paraderos: stops, data: stops });
+  } catch (err) {
+    res.status(500).json({ error: 'Error al obtener paraderos de la ruta', details: err.message });
+  }
+});
+
 // ─── 2. PARADEROS ─────────────────────────────────────────────────────────────
 // GET /api/pg/paraderos — Lista de paraderos (filtrable por ruta_id)
 router.get('/paraderos', async (req, res) => {
@@ -880,20 +910,24 @@ router.post('/usuarios', async (req, res) => {
 });
 
 // ─── 8. CONDUCTORES (extendido) ───────────────────────────────────────────────
-// GET /api/pg/conductores/:uid — Conductor con bus asignado y viaje activo
+// GET /api/pg/conductores/:uid — Conductor con bus asignado, ruta, paraderos y viaje activo
 router.get('/conductores/:uid', async (req, res) => {
   const { uid } = req.params;
   try {
     // Info del conductor
     const condRes = await db.query(
-      `SELECT u.uid, u.nombre, u.email, u.foto_url, u.rol, u.activo,
+      `SELECT u.uid, u.nombre, u.email, u.telefono, u.foto_url, u.rol, u.activo,
               COALESCE(c.licencia, 'A-IIIa') AS licencia,
               COALESCE(c.ruta_id, b.numero_ruta) AS ruta_id,
-              b.id AS bus_id, b.patente_o_placa, b.numero_ruta, b.nombre_ruta,
-              b.status AS bus_status, b.aforo_actual, b.capacidad_maxima
+              b.id AS bus_id, b.patente_o_placa, b.patente_o_placa AS bus_placa,
+              b.numero_ruta, b.nombre_ruta,
+              b.status AS bus_status,
+              COALESCE(ba.aforo_actual, b.aforo_actual, 0)::int AS aforo_actual,
+              COALESCE(ba.capacidad_maxima, b.capacidad_maxima, 40)::int AS capacidad_maxima
        FROM public.usuarios u
        LEFT JOIN public.conductores c ON c.uid = u.uid
        LEFT JOIN public.buses b ON b.conductor_uid = u.uid
+       LEFT JOIN public.buses_activos ba ON ba.id = b.id
        WHERE u.uid = $1 AND u.rol = 'conductor'`,
       [uid]
     );
@@ -904,23 +938,67 @@ router.get('/conductores/:uid', async (req, res) => {
 
     const conductor = condRes.rows[0];
 
-    // Buscar viaje activo del conductor hoy
+    // Buscar viaje activo (priorizar en_ruta, luego programado)
     const viajeRes = await db.query(
       `SELECT id, ruta_id, bus_id, conductor_uid, fecha::text, hora_salida::text,
               estado, iniciado_en, finalizado_en
        FROM public.viajes_activos
        WHERE conductor_uid = $1
-         AND estado = 'en_ruta'
-       ORDER BY iniciado_en DESC NULLS LAST, creado_en DESC
+         AND estado IN ('en_ruta', 'programado')
+       ORDER BY (CASE WHEN estado = 'en_ruta' THEN 0 ELSE 1 END), iniciado_en DESC NULLS LAST, creado_en DESC
        LIMIT 1`,
       [uid]
     );
+
+    const viajeActivo = viajeRes.rows[0] || null;
+    const rutaIdEfectiva = viajeActivo?.ruta_id || conductor.ruta_id || conductor.numero_ruta || '';
+
+    let rutaInfo = null;
+    let paraderos = [];
+    if (rutaIdEfectiva) {
+      const [rutaRes, paraderosRes] = await Promise.all([
+        db.query(
+          `SELECT id, nombre, zona, turno, hora_salida::text
+           FROM public.rutas
+           WHERE id = $1`,
+          [rutaIdEfectiva]
+        ),
+        db.query(
+          `SELECT id, ruta_id, codigo, nombre, especificacion, orden, latitud, longitud, tiempo_estimado_minutos
+           FROM public.paraderos
+           WHERE ruta_id = $1
+           ORDER BY orden ASC`,
+          [rutaIdEfectiva]
+        ),
+      ]);
+      rutaInfo = rutaRes.rows[0] || null;
+      paraderos = paraderosRes.rows.map((p) => ({
+        id: p.id,
+        ruta_id: p.ruta_id,
+        codigo: p.codigo,
+        nombre: p.nombre,
+        especificacion: p.especificacion || '',
+        orden: Number(p.orden) || 0,
+        latitud: parseFloat(p.latitud) || 0,
+        longitud: parseFloat(p.longitud) || 0,
+        lat: parseFloat(p.latitud) || 0,
+        lng: parseFloat(p.longitud) || 0,
+        tiempo_estimado_minutos: Number(p.tiempo_estimado_minutos) || 0,
+      }));
+    }
 
     res.json({
       status: 'OK',
       data: {
         ...conductor,
-        viaje_activo: viajeRes.rows[0] || null,
+        ruta_id: rutaIdEfectiva,
+        ruta_nombre: rutaInfo?.nombre || conductor.nombre_ruta || '',
+        ruta_zona: rutaInfo?.zona || '',
+        ruta_turno: rutaInfo?.turno || '',
+        hora_salida: viajeActivo?.hora_salida || rutaInfo?.hora_salida || '',
+        viaje_activo_id: viajeActivo?.id || null,
+        viaje_activo: viajeActivo,
+        paraderos,
       },
     });
   } catch (err) {
