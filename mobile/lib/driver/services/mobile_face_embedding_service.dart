@@ -85,8 +85,9 @@ class MobileFaceEmbeddingService {
 
       // Sin detección: usar región central de la imagen (fallback para pantallas)
       dev.log('[FaceEmbedding] Sin detección ML Kit → usando región central como fallback', name: 'SCAN');
-      final decoded = img.decodeImage(bytes);
-      if (decoded != null) {
+      final rawDecoded = img.decodeImage(bytes);
+      if (rawDecoded != null) {
+        final decoded = img.bakeOrientation(rawDecoded);
         final w = decoded.width.toDouble();
         final h = decoded.height.toDouble();
         // Centro: 20% del borde de cada lado
@@ -100,10 +101,11 @@ class MobileFaceEmbeddingService {
 
   Future<List<double>> _embeddingFromImageBytes(
       Uint8List bytes, Rect faceBox) async {
-    final source = img.decodeImage(bytes);
-    if (source == null) {
+    final rawSource = img.decodeImage(bytes);
+    if (rawSource == null) {
       throw Exception('No se pudo decodificar la imagen capturada.');
     }
+    final source = img.bakeOrientation(rawSource);
     final face = _cropFace(source, faceBox);
 
     final interpreter = await Interpreter.fromAsset(_modelAsset);

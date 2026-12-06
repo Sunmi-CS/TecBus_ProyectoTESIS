@@ -1,9 +1,17 @@
 function normalizeEmbedding(rawEmbedding) {
-  if (!Array.isArray(rawEmbedding)) {
+  let parsed = rawEmbedding;
+  if (typeof rawEmbedding === 'string') {
+    try {
+      parsed = JSON.parse(rawEmbedding);
+    } catch (_) {
+      return null;
+    }
+  }
+  if (!Array.isArray(parsed)) {
     return null;
   }
 
-  const embedding = rawEmbedding.map((value) => Number(value));
+  const embedding = parsed.map((value) => Number(value));
   if (
     embedding.length < 32 ||
     embedding.some((value) => !Number.isFinite(value))

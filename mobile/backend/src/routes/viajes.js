@@ -186,7 +186,7 @@ const identificarRostro = asyncHandler(async (req, res) => {
   const { viaje_activo_id, bus_id } = req.body;
   const rawEmbedding = req.body.embedding;
   const normalizedEmbedding = normalizeEmbedding(rawEmbedding);
-  const threshold = 0.60;
+  const threshold = Number(req.body.threshold) || 0.55;
 
   if (!bus_id) {
     return res.status(400).json({
