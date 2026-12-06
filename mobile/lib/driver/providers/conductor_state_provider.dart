@@ -113,9 +113,15 @@ class ConductorStateNotifier extends AsyncNotifier<ConductorState> {
   }
 
   Future<ConductorState> _loadConductorProfile() async {
-    final supabaseUser = Supabase.instance.client.auth.currentUser;
+    String? supabaseUid;
+    try {
+      supabaseUid = Supabase.instance.client.auth.currentUser?.id;
+    } catch (_) {
+      supabaseUid = null;
+    }
+
     final firebaseUser = FirebaseAuth.instance.currentUser;
-    final uid = supabaseUser?.id ?? firebaseUser?.uid;
+    final uid = (supabaseUid != null && supabaseUid.isNotEmpty) ? supabaseUid : firebaseUser?.uid;
 
     if (uid == null || uid.isEmpty) {
       return const ConductorState(

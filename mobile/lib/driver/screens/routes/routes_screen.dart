@@ -130,6 +130,18 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
   }
 
   Widget _buildTimeline(DriverRouteData data) {
+    if (data.stops.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            'Esta ruta aún no tiene paraderos configurados.',
+            style: GoogleFonts.poppins(color: AppColors.textMuted, fontSize: 13),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
       itemCount: data.stops.length,
@@ -239,4 +251,4 @@ class _StopTimelineItem extends StatelessWidget {
     ).animate().fadeIn(delay: delay).slideX(begin: 0.05);
   }
 }
-
+

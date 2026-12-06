@@ -129,12 +129,22 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   // ── HEADER ─────────────────────────────────────────────────────────────────
+  String? _safeSupabaseDriverName() {
+    try {
+      return Supabase.instance.client.auth.currentUser?.userMetadata?['nombre']
+          as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Widget _buildHeader() {
     final conductorState = ref.watch(conductorStateProvider).valueOrNull;
-    final supabaseUser = Supabase.instance.client.auth.currentUser;
+    final supabaseName = _safeSupabaseDriverName();
+    final firebaseUser = FirebaseAuth.instance.currentUser;
     final driverName = (conductorState?.nombre.isNotEmpty == true)
         ? conductorState!.nombre
-        : ((supabaseUser?.userMetadata?['nombre'] as String?) ?? 'Conductor');
+        : (supabaseName ?? firebaseUser?.displayName ?? 'Conductor');
     final busPlate = (conductorState?.busPlaca.isNotEmpty == true)
         ? conductorState!.busPlaca
         : 'Sin bus';
@@ -159,8 +169,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Widget _buildRouteCard(DriverRouteData data) {
     final busPos  = _positionAtTime(data.points, _now);
     final nearest = _nearestStop(data.points, busPos);
-    final nextIdx = (nearest + 1).clamp(0, data.stopNames.length - 1);
-    final currentStopName = data.stopNames.isNotEmpty ? data.stopNames[nextIdx] : 'Fin de ruta';
+    final currentStopName = data.stopNames.isNotEmpty
+        ? data.stopNames[(nearest + 1).clamp(0, data.stopNames.length - 1)]
+        : 'Fin de ruta';
     final routeDescription = 'Ruta activa · Turno ${data.routeTurn}';
 
     return Container(
@@ -324,7 +335,7 @@ Widget _buildRouteCardError(String error) {
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
-              value: ratio,
+              value: ratio.clamp(0.0, 1.0),
               minHeight: 10,
               backgroundColor: AppColors.border,
               valueColor: AlwaysStoppedAnimation<Color>(afoColor),

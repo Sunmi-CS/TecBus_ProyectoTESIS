@@ -34,9 +34,15 @@ class DriverRouteData {
 /// Provider que carga la ruta del conductor usando su perfil de PostgreSQL
 final driverRouteProvider = FutureProvider<DriverRouteData>((ref) async {
   // 1. Obtener el UID real del conductor autenticado (Supabase o Firebase)
-  final uid = Supabase.instance.client.auth.currentUser?.id ??
-      FirebaseAuth.instance.currentUser?.uid ??
-      '';
+  String? supabaseUid;
+  try {
+    supabaseUid = Supabase.instance.client.auth.currentUser?.id;
+  } catch (_) {
+    supabaseUid = null;
+  }
+  final uid = (supabaseUid != null && supabaseUid.isNotEmpty)
+      ? supabaseUid
+      : (FirebaseAuth.instance.currentUser?.uid ?? '');
   if (uid.isEmpty) throw Exception('No hay sesión activa. Inicia sesión de nuevo.');
 
   // 2. Cargar perfil del conductor desde conductorStateProvider
