@@ -198,13 +198,14 @@ class _FacialScanScreenState extends ConsumerState<FacialScanScreen>
     _loopRunning = true;
     try {
       while (mounted && _isAutoScanning && widget.isActive) {
-        // Loop continuo fluido cada 500ms
-        await Future.delayed(const Duration(milliseconds: 500));
+        // Loop continuo con pausa segura para evitar saturar ImageCapture en Android
+        await Future.delayed(const Duration(milliseconds: 1500));
         if (!mounted || !_isAutoScanning || !widget.isActive) break;
         if (!(ModalRoute.of(context)?.isCurrent ?? true)) continue;
 
         final controller = _cameraController;
         if (controller == null || !controller.value.isInitialized) continue;
+        if (controller.value.isTakingPicture) continue;
         if (_isScanning || _isSwitchingCamera) continue;
         if (_dialogOpen) continue;
 
@@ -234,6 +235,7 @@ class _FacialScanScreenState extends ConsumerState<FacialScanScreen>
       );
       return;
     }
+    if (controller.value.isTakingPicture) return;
 
     final count = ref.read(driverAforoProvider);
     final conductorData = ref.read(conductorStateProvider).valueOrNull;
@@ -293,8 +295,10 @@ class _FacialScanScreenState extends ConsumerState<FacialScanScreen>
     } catch (error) {
       if (!mounted || !widget.isActive || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
       final errorMsg = error.toString();
-      if (errorMsg.contains('No se detecto un rostro')) {
-        // Silenciar aviso para no abrumar visualmente en auto-escaneo
+      if (errorMsg.contains('No se detecto un rostro') ||
+          errorMsg.contains('ImageCaptureException') ||
+          errorMsg.contains('Failed to submit capture request')) {
+        // Silenciar avisos transitorios de cámara / sin rostro en auto-escaneo
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(

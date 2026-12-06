@@ -12,6 +12,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../config/db');
+const viajesRouter = require('./viajes');
 
 // ─── Cache de estructura de buses ────────────────────────────────────────────
 // Se llena la primera vez que se llama al endpoint GPS.
@@ -1088,5 +1089,8 @@ router.get('/stats', async (_req, res) => {
     res.status(500).json({ error: 'Error al obtener estadisticas', details: err.message });
   }
 });
+
+// POST /api/pg/pasajeros/validar-rostro — alias para validación facial desde la app del conductor
+router.post('/pasajeros/validar-rostro', viajesRouter.identificarRostro);
 
 module.exports = router;
