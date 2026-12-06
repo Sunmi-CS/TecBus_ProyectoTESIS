@@ -93,10 +93,10 @@ class BusCardPassenger extends ConsumerWidget {
       return null;
     });
 
-    const Color cardBlue = Color(0xFF1D4ED8);
-    const Color cardBlueLight = Color(0xFF3B82F6);
-    const Color cardBlueSoft = Color(0xFFEFF6FF);
-    const Color cardBlueText = Color(0xFF1E40AF);
+    const Color cardBlue = Color(0xFF0C4198);
+    const Color cardBlueLight = Color(0xFF0C4198);
+    const Color cardBlueSoft = Color(0xFFEAF1FB);
+    const Color cardBlueText = Color(0xFF0C4198);
     const Color subscribedGreen = Color(0xFF69BD04);
 
     final Color ctaColor = isSubscribed ? subscribedGreen : cardBlue;
