@@ -76,6 +76,11 @@ def main():
             current_dir.parents[2] / "mobile" / "backend" / "models" / "mobilefacenet.tflite",
             current_dir.parent / "models" / "mobilefacenet.tflite",
         ]
+        if len(current_dir.parents) > 2:
+            possible_paths.extend([
+                current_dir.parents[2] / "mobile" / "assets" / "models" / "mobilefacenet.tflite",
+                current_dir.parents[2] / "mobile" / "backend" / "models" / "mobilefacenet.tflite",
+            ])
         for p in possible_paths:
             if p.exists():
                 model_path = str(p)
