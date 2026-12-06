@@ -279,8 +279,8 @@ const identificarRostro = asyncHandler(async (req, res) => {
       SELECT u.nombre, u.email, u.foto_url,
              p.codigo_institucional AS codigo,
              p.autorizado_transporte,
-             p.estado_acceso,
-             p.motivo_inhabilitacion,
+             to_jsonb(p)->>'estado_acceso' AS estado_acceso,
+             to_jsonb(p)->>'motivo_inhabilitacion' AS motivo_inhabilitacion,
              (
                SELECT sp.motivo
                FROM public.sanciones_pasajeros sp
