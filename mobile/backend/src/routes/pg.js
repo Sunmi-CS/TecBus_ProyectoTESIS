@@ -266,14 +266,16 @@ router.get('/rutas/:id/paraderos', async (req, res) => {
   const { id } = req.params;
   try {
     const paraderosRes = await db.query(
-      `SELECT id, ruta_id, codigo, nombre, especificacion, orden, latitud, longitud, tiempo_estimado_minutos
+      `SELECT id, ruta_id, codigo, nombre, especificacion, orden,
+              CAST(latitud AS double precision) AS latitud,
+              CAST(longitud AS double precision) AS longitud
        FROM public.paraderos
        WHERE ruta_id = $1
        ORDER BY orden ASC`,
       [id]
     );
     const stops = paraderosRes.rows.map((p) => ({
-      id: p.id,
+      id: p.id ? String(p.id) : '',
       ruta_id: p.ruta_id,
       codigo: p.codigo,
       nombre: p.nombre,
@@ -283,7 +285,6 @@ router.get('/rutas/:id/paraderos', async (req, res) => {
       longitud: parseFloat(p.longitud) || 0,
       lat: parseFloat(p.latitud) || 0,
       lng: parseFloat(p.longitud) || 0,
-      tiempo_estimado_minutos: Number(p.tiempo_estimado_minutos) || 0,
     }));
     res.json({ status: 'OK', total: stops.length, paraderos: stops, data: stops });
   } catch (err) {
@@ -964,7 +965,9 @@ router.get('/conductores/:uid', async (req, res) => {
           [rutaIdEfectiva]
         ),
         db.query(
-          `SELECT id, ruta_id, codigo, nombre, especificacion, orden, latitud, longitud, tiempo_estimado_minutos
+          `SELECT id, ruta_id, codigo, nombre, especificacion, orden,
+                  CAST(latitud AS double precision) AS latitud,
+                  CAST(longitud AS double precision) AS longitud
            FROM public.paraderos
            WHERE ruta_id = $1
            ORDER BY orden ASC`,
@@ -973,7 +976,7 @@ router.get('/conductores/:uid', async (req, res) => {
       ]);
       rutaInfo = rutaRes.rows[0] || null;
       paraderos = paraderosRes.rows.map((p) => ({
-        id: p.id,
+        id: p.id ? String(p.id) : '',
         ruta_id: p.ruta_id,
         codigo: p.codigo,
         nombre: p.nombre,
@@ -983,7 +986,6 @@ router.get('/conductores/:uid', async (req, res) => {
         longitud: parseFloat(p.longitud) || 0,
         lat: parseFloat(p.latitud) || 0,
         lng: parseFloat(p.longitud) || 0,
-        tiempo_estimado_minutos: Number(p.tiempo_estimado_minutos) || 0,
       }));
     }
 
