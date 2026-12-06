@@ -93,7 +93,13 @@ class BusCardPassenger extends ConsumerWidget {
       return null;
     });
 
-    final Color ctaColor = isSubscribed ? const Color(0xFF16A34A) : palette.dark;
+    const Color cardBlue = Color(0xFF1D4ED8);
+    const Color cardBlueLight = Color(0xFF3B82F6);
+    const Color cardBlueSoft = Color(0xFFEFF6FF);
+    const Color cardBlueText = Color(0xFF1E40AF);
+    const Color subscribedGreen = Color(0xFF69BD04);
+
+    final Color ctaColor = isSubscribed ? subscribedGreen : cardBlue;
 
     return GestureDetector(
       onTap: () {
@@ -109,10 +115,10 @@ class BusCardPassenger extends ConsumerWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: palette.primary.withValues(alpha: 0.25), width: 1.2),
+          border: Border.all(color: cardBlueLight.withValues(alpha: 0.28), width: 1.2),
           boxShadow: [
             BoxShadow(
-              color: palette.dark.withValues(alpha: 0.08),
+              color: cardBlue.withValues(alpha: 0.08),
               blurRadius: 16,
               offset: const Offset(0, 6),
             ),
@@ -122,7 +128,7 @@ class BusCardPassenger extends ConsumerWidget {
           borderRadius: BorderRadius.circular(22),
           child: Stack(
             children: [
-              // Detalle decorativo inferior derecho (como en el diseño de referencia)
+              // Detalle decorativo inferior derecho en azul uniforme
               Positioned(
                 right: -18,
                 bottom: -22,
@@ -130,7 +136,7 @@ class BusCardPassenger extends ConsumerWidget {
                   width: 110,
                   height: 60,
                   decoration: BoxDecoration(
-                    color: palette.softBg.withValues(alpha: 0.85),
+                    color: cardBlueSoft,
                     borderRadius: const BorderRadius.only(
                       topLeft: Radius.circular(60),
                     ),
@@ -142,7 +148,7 @@ class BusCardPassenger extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // ── Encabezado (Pill Zona + Pill Turno) ─────────────────────
+                    // ── Encabezado (Pill Zona Azul + Pill Turno con su color) ───
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -150,27 +156,27 @@ class BusCardPassenger extends ConsumerWidget {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                             decoration: BoxDecoration(
-                              color: palette.softBg,
+                              color: cardBlueSoft,
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.directions_bus_rounded, size: 16, color: palette.dark),
+                                const Icon(Icons.directions_bus_rounded, size: 16, color: cardBlue),
                                 Container(
                                   width: 1,
                                   height: 14,
                                   margin: const EdgeInsets.symmetric(horizontal: 8),
-                                  color: palette.dark.withValues(alpha: 0.28),
+                                  color: cardBlue.withValues(alpha: 0.28),
                                 ),
                                 Flexible(
                                   child: Text(
                                     route.zoneLabel.toUpperCase(),
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
+                                    style: const TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w800,
-                                      color: palette.badgeText,
+                                      color: cardBlueText,
                                       letterSpacing: 0.3,
                                     ),
                                   ),
@@ -216,7 +222,7 @@ class BusCardPassenger extends ConsumerWidget {
 
                     const SizedBox(height: 12),
 
-                    // ── Fila: Tipo de Bus | Hora de Salida ──────────────────────
+                    // ── Fila: Tipo de Bus (Azul) | Hora de Salida (Color turno) ──
                     Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
                       spacing: 10,
@@ -227,12 +233,12 @@ class BusCardPassenger extends ConsumerWidget {
                           children: [
                             Container(
                               padding: const EdgeInsets.all(5),
-                              decoration: BoxDecoration(
-                                color: palette.softBg,
+                              decoration: const BoxDecoration(
+                                color: cardBlueSoft,
                                 shape: BoxShape.circle,
                               ),
-                              child: Icon(Icons.directions_bus_filled_rounded,
-                                  size: 13, color: palette.dark),
+                              child: const Icon(Icons.directions_bus_filled_rounded,
+                                  size: 13, color: cardBlue),
                             ),
                             const SizedBox(width: 6),
                             Text(
@@ -360,9 +366,9 @@ class BusCardPassenger extends ConsumerWidget {
                               );
                             },
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: palette.dark,
+                              foregroundColor: cardBlue,
                               backgroundColor: Colors.white.withValues(alpha: 0.92),
-                              side: BorderSide(color: palette.dark.withValues(alpha: 0.55), width: 1.2),
+                              side: BorderSide(color: cardBlue.withValues(alpha: 0.55), width: 1.2),
                               padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 12),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(24),
@@ -376,15 +382,15 @@ class BusCardPassenger extends ConsumerWidget {
                                   child: Text(
                                     strings.viewMore,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
+                                    style: const TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w700,
-                                      color: palette.badgeText,
+                                      color: cardBlueText,
                                     ),
                                   ),
                                 ),
                                 const SizedBox(width: 4),
-                                Icon(Icons.chevron_right_rounded, size: 17, color: palette.dark),
+                                const Icon(Icons.chevron_right_rounded, size: 17, color: cardBlue),
                               ],
                             ),
                           ),
