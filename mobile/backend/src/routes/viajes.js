@@ -79,8 +79,11 @@ const getFaceCandidates = async (dimension) => {
         b.dimension,
         b.modelo
       FROM public.biometria_facial b
+      JOIN public.usuarios u ON u.uid = b.pasajero_uid
       WHERE b.activo = true
         AND b.dimension = $1
+        AND u.foto_url IS NOT NULL
+        AND TRIM(u.foto_url) <> ''
     `,
     [dimension]
   );
@@ -154,10 +157,11 @@ const traducirErrorAbordaje = (err) => {
       message: 'Acceso al transporte inhabilitado o no autorizado para este pasajero.',
     };
   }
-  if (code === 'TB004' || msg.includes('ya abordó') || msg.includes('ya abordo') || msg.includes('duplicado')) {
+  if (code === '23505' || code === 'TB004' || msg.includes('ya abordó') || msg.includes('ya abordo') || msg.includes('duplicado') || msg.includes('uq_abordaje_viaje_pasajero')) {
     return {
       status: 409,
       code: 'TB004',
+      duplicate: true,
       motivo: 'abordaje_duplicado',
       message: 'Abordaje duplicado: el pasajero ya abordó este viaje activo.',
     };
@@ -301,52 +305,52 @@ const identificarRostro = asyncHandler(async (req, res) => {
   const passenger = passengerResult.rows[0] || {};
   const fullName = passenger.nombre || faceMatch.pasajero_uid;
 
-    if (
-      passenger.pertenece_institucion === false ||
-      passenger.activo === false ||
-      passenger.estado_acceso === 'inhabilitado' ||
-      passenger.autorizado_transporte === false
-    ) {
-      const motivoMsg = passenger.motivo_inhabilitacion
-        ? `Acceso inhabilitado: ${passenger.motivo_inhabilitacion}`
+  if (
+    passenger.pertenece_institucion === false ||
+    passenger.activo === false ||
+    passenger.estado_acceso === 'inhabilitado' ||
+    passenger.autorizado_transporte === false
+  ) {
+    const motivoMsg = passenger.motivo_inhabilitacion
+      ? `Acceso inhabilitado: ${passenger.motivo_inhabilitacion}`
       : (passenger.pertenece_institucion === false
-  ? 'Acceso denegado: ya no pertenece a TECSUP.'
-  : 'Acceso al transporte inhabilitado para este pasajero.');
-await registrarRechazo({
-  viaje_activo_id: viajeActivo.id,
-  pasajero_uid: faceMatch.pasajero_uid,
-  conductor_uid: viajeActivo.conductor_uid || null,
-  motivo: 'pasajero_inhabilitado',
-  detalle: motivoMsg,
-});
-return res.status(403).json({
-  success: false,
-  code: 'TB003',
-  nombre: fullName,
-  message: motivoMsg,
-});
+        ? 'Acceso denegado: ya no pertenece a TECSUP.'
+        : 'Acceso al transporte inhabilitado para este pasajero.');
+    await registrarRechazo({
+      viaje_activo_id: viajeActivo.id,
+      pasajero_uid: faceMatch.pasajero_uid,
+      conductor_uid: viajeActivo.conductor_uid || null,
+      motivo: 'pasajero_inhabilitado',
+      detalle: motivoMsg,
+    });
+    return res.status(403).json({
+      success: false,
+      code: 'TB003',
+      nombre: fullName,
+      message: motivoMsg,
+    });
   }
 
-if (passenger.sancion_motivo) {
-  const sancionMsg = `Acceso restringido por sanción: ${passenger.sancion_motivo}`;
-  await registrarRechazo({
-    viaje_activo_id: viajeActivo.id,
-    pasajero_uid: faceMatch.pasajero_uid,
-    conductor_uid: viajeActivo.conductor_uid || null,
-    motivo: 'integrante_restringido',
-    detalle: sancionMsg,
-  });
-  return res.status(403).json({
-    success: false,
-    code: 'TB003',
-    nombre: fullName,
-    message: sancionMsg,
-  });
-}
+  if (passenger.sancion_motivo) {
+    const sancionMsg = `Acceso restringido por sanción: ${passenger.sancion_motivo}`;
+    await registrarRechazo({
+      viaje_activo_id: viajeActivo.id,
+      pasajero_uid: faceMatch.pasajero_uid,
+      conductor_uid: viajeActivo.conductor_uid || null,
+      motivo: 'integrante_restringido',
+      detalle: sancionMsg,
+    });
+    return res.status(403).json({
+      success: false,
+      code: 'TB003',
+      nombre: fullName,
+      message: sancionMsg,
+    });
+  }
 
-try {
-  const insertResult = await db.query(
-    `
+  try {
+    const insertResult = await db.query(
+      `
         INSERT INTO public.historial_viajes (
           viaje_activo_id,
           pasajero_uid
@@ -354,47 +358,48 @@ try {
         VALUES ($1, $2)
         RETURNING id, abordado_en
       `,
-    [viajeActivo.id, faceMatch.pasajero_uid]
-  );
+      [viajeActivo.id, faceMatch.pasajero_uid]
+    );
 
-  return res.status(201).json({
-    success: true,
-    message: 'Abordaje autorizado por reconocimiento facial.',
-    pasajero_uid: faceMatch.pasajero_uid,
-    nombre: fullName,
-    email: passenger.email || '',
-    foto_url: passenger.foto_url || null,
-    codigo: passenger.codigo || null,
-    data: {
-      id: insertResult.rows[0].id,
-      abordado_en: insertResult.rows[0].abordado_en,
-      similarity: Number(faceMatch.score.toFixed(6)),
-      threshold,
+    return res.status(201).json({
+      success: true,
+      message: 'Abordaje autorizado por reconocimiento facial.',
       pasajero_uid: faceMatch.pasajero_uid,
-      modelo: faceMatch.modelo,
-      dimension: faceMatch.dimension,
-    },
-  });
-} catch (error) {
-  const mapped = traducirErrorAbordaje(error);
-  if (mapped) {
-    await registrarRechazo({
-      viaje_activo_id: viajeActivo.id,
-      pasajero_uid: faceMatch.pasajero_uid,
-      conductor_uid: viajeActivo.conductor_uid || null,
-      motivo: mapped.motivo,
-      detalle: mapped.message,
+      nombre: fullName,
+      email: passenger.email || '',
+      foto_url: passenger.foto_url || null,
+      codigo: passenger.codigo || null,
+      data: {
+        id: insertResult.rows[0].id,
+        abordado_en: insertResult.rows[0].abordado_en,
+        similarity: Number(faceMatch.score.toFixed(6)),
+        threshold,
+        pasajero_uid: faceMatch.pasajero_uid,
+        modelo: faceMatch.modelo,
+        dimension: faceMatch.dimension,
+      },
     });
+  } catch (error) {
+    const mapped = traducirErrorAbordaje(error);
+    if (mapped) {
+      await registrarRechazo({
+        viaje_activo_id: viajeActivo.id,
+        pasajero_uid: faceMatch.pasajero_uid,
+        conductor_uid: viajeActivo.conductor_uid || null,
+        motivo: mapped.motivo,
+        detalle: mapped.message,
+      });
 
-    return res.status(mapped.status).json({
-      success: false,
-      code: mapped.code,
-      message: mapped.message,
-    });
+      return res.status(mapped.status).json({
+        success: false,
+        code: mapped.code,
+        duplicate: Boolean(mapped.duplicate),
+        message: mapped.message,
+      });
+    }
+
+    throw error;
   }
-
-  throw error;
-}
 });
 
 router.post('/identificar-rostro', identificarRostro);

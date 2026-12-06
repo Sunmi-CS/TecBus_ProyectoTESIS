@@ -56,35 +56,35 @@ export function extractEmbeddingWithPython(base64OrPath: string): Promise<number
       pyProcess.stdout.on('data', (data) => { output += data.toString(); });
       pyProcess.stderr.on('data', (data) => { errorOutput += data.toString(); });
 
-        pyProcess.on('close', () => {
-          cleanup();
-          try {
-            const lines = output.trim().split('\n');
-            const lastLine = lines[lines.length - 1];
-            const parsed = JSON.parse(lastLine);
-            if (parsed.ok && Array.isArray(parsed.embedding) && parsed.embedding.length === 128) {
-              resolve(parsed.embedding);
-            } else {
-              console.warn('[extractEmbeddingWithPython] No embedding retornado:', parsed);
-              resolve(null);
-            }
-          } catch (e) {
-            console.warn('[extractEmbeddingWithPython] Fallo parseando JSON de Python:', output || errorOutput);
+      pyProcess.on('close', () => {
+        cleanup();
+        try {
+          const lines = output.trim().split('\n');
+          const lastLine = lines[lines.length - 1];
+          const parsed = JSON.parse(lastLine);
+          if (parsed.ok && Array.isArray(parsed.embedding) && parsed.embedding.length === 128) {
+            resolve(parsed.embedding);
+          } else {
+            console.warn('[extractEmbeddingWithPython] No embedding retornado:', parsed);
             resolve(null);
           }
-        });
-
-        pyProcess.on('error', (err) => {
-          cleanup();
-          console.warn('[extractEmbeddingWithPython] Error ejecutando Python:', err);
+        } catch (e) {
+          console.warn('[extractEmbeddingWithPython] Fallo parseando JSON de Python:', output || errorOutput);
           resolve(null);
-        });
-      } catch (err) {
+        }
+      });
+
+      pyProcess.on('error', (err) => {
         cleanup();
-        console.warn('[extractEmbeddingWithPython] Excepción:', err);
+        console.warn('[extractEmbeddingWithPython] Error ejecutando Python:', err);
         resolve(null);
-      }
-    });
+      });
+    } catch (err) {
+      cleanup();
+      console.warn('[extractEmbeddingWithPython] Excepción:', err);
+      resolve(null);
+    }
+  });
 }
 
 async function procesarAbordaje(viajeId: string | number, pasajeroUid: string, esSimulacion: boolean = false) {
