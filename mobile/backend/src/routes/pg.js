@@ -429,7 +429,7 @@ router.put('/buses/:id/location', async (req, res) => {
 
   const busStatus = status === 'En ruta' ? 'en_ruta'
     : status === 'Disponible' ? 'standby'
-    : (status || 'en_ruta');
+      : (status || 'en_ruta');
   const aforoVal = aforo_actual !== undefined ? parseInt(aforo_actual, 10) : null;
   const speedVal = velocidad_kmh !== undefined ? parseFloat(velocidad_kmh) : 32.0;
 
@@ -1092,5 +1092,94 @@ router.get('/stats', async (_req, res) => {
 
 // POST /api/pg/pasajeros/validar-rostro — alias para validación facial desde la app del conductor
 router.post('/pasajeros/validar-rostro', viajesRouter.identificarRostro);
+
+// GET /api/pg/pasajeros/notificaciones?uid=...&email=... — historial y tiempo real para pasajero
+router.get('/pasajeros/notificaciones', async (req, res) => {
+  const uidParam = String(req.query.uid || '').trim();
+  const emailParam = String(req.query.email || '').trim().toLowerCase();
+  if (!uidParam && !emailParam) {
+    return res.json({ status: 'OK', data: [] });
+  }
+
+  try {
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS public.notificaciones_pasajeros (
+        id bigserial PRIMARY KEY,
+        pasajero_uid text NOT NULL,
+        titulo text NOT NULL,
+        cuerpo text NOT NULL,
+        tipo text NOT NULL DEFAULT 'comunicado',
+        leida boolean NOT NULL DEFAULT false,
+        creado_en timestamptz NOT NULL DEFAULT now()
+      )
+    `);
+
+    let targetUid = uidParam;
+    if (emailParam || uidParam) {
+      const uRes = await db.query(
+        `SELECT uid FROM public.usuarios WHERE uid = $1 OR ($2 <> '' AND LOWER(email) = $2) LIMIT 1`,
+        [uidParam, emailParam]
+      );
+      if (uRes.rowCount && uRes.rows[0].uid) {
+        targetUid = uRes.rows[0].uid;
+      }
+    }
+
+    const notifsRes = await db.query(
+      `SELECT id, pasajero_uid, titulo, cuerpo, tipo, leida, creado_en::text
+       FROM public.notificaciones_pasajeros
+       WHERE pasajero_uid = $1
+       ORDER BY creado_en DESC
+       LIMIT 100`,
+      [targetUid]
+    );
+
+    res.json({ status: 'OK', data: notifsRes.rows });
+  } catch (err) {
+    res.status(500).json({ error: 'Error al obtener notificaciones del pasajero', details: err.message });
+  }
+});
+
+// PUT /api/pg/pasajeros/notificaciones/:id/leer — marcar una notificación como leída
+router.put('/pasajeros/notificaciones/:id/leer', async (req, res) => {
+  const { id } = req.params;
+  try {
+    await db.query(
+      `UPDATE public.notificaciones_pasajeros SET leida = true WHERE id = $1`,
+      [id]
+    );
+    res.json({ status: 'OK' });
+  } catch (err) {
+    res.status(500).json({ error: 'Error al marcar notificación como leída', details: err.message });
+  }
+});
+
+// PUT /api/pg/pasajeros/notificaciones/leer-todas — marcar todas como leídas
+router.put('/pasajeros/notificaciones/leer-todas', async (req, res) => {
+  const uidParam = String(req.body?.uid || '').trim();
+  const emailParam = String(req.body?.email || '').trim().toLowerCase();
+  if (!uidParam && !emailParam) {
+    return res.json({ status: 'OK' });
+  }
+  try {
+    let targetUid = uidParam;
+    if (emailParam || uidParam) {
+      const uRes = await db.query(
+        `SELECT uid FROM public.usuarios WHERE uid = $1 OR ($2 <> '' AND LOWER(email) = $2) LIMIT 1`,
+        [uidParam, emailParam]
+      );
+      if (uRes.rowCount && uRes.rows[0].uid) {
+        targetUid = uRes.rows[0].uid;
+      }
+    }
+    await db.query(
+      `UPDATE public.notificaciones_pasajeros SET leida = true WHERE pasajero_uid = $1`,
+      [targetUid]
+    );
+    res.json({ status: 'OK' });
+  } catch (err) {
+    res.status(500).json({ error: 'Error al marcar notificaciones como leídas', details: err.message });
+  }
+});
 
 module.exports = router;

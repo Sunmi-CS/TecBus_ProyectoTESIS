@@ -64,9 +64,30 @@ class NotificationsNotifier extends StateNotifier<List<UserNotification>> {
   void dispose() {
     _pollTimer?.cancel();
     if (_channel != null) {
-      Supabase.instance.client.removeChannel(_channel!);
+      try {
+        Supabase.instance.client.removeChannel(_channel!);
+      } catch (_) {}
     }
     super.dispose();
+  }
+
+  (String, String) _resolveUserIdentity() {
+    final currentUser = _ref.read(currentUserProvider);
+    final fbUser = FirebaseAuth.instance.currentUser;
+    String? sbId;
+    String? sbEmail;
+    try {
+      final sbUser = Supabase.instance.client.auth.currentUser;
+      sbId = sbUser?.id;
+      sbEmail = sbUser?.email;
+    } catch (_) {}
+    final uid = (currentUser?.id.isNotEmpty == true)
+        ? currentUser!.id
+        : (sbId ?? fbUser?.uid ?? '');
+    final email = (currentUser?.email.isNotEmpty == true)
+        ? currentUser!.email
+        : (sbEmail ?? fbUser?.email ?? '');
+    return (uid, email);
   }
 
   Future<void> loadFromBackend() async {
@@ -74,15 +95,7 @@ class NotificationsNotifier extends StateNotifier<List<UserNotification>> {
 
     // 1. Notificaciones directas del pasajero (habilitación, inhabilitación, sanciones)
     try {
-      final currentUser = _ref.read(currentUserProvider);
-      final fbUser = FirebaseAuth.instance.currentUser;
-      final sbUser = Supabase.instance.client.auth.currentUser;
-      final uid = (currentUser?.id.isNotEmpty == true)
-          ? currentUser!.id
-          : (sbUser?.id ?? fbUser?.uid ?? '');
-      final email = (currentUser?.email.isNotEmpty == true)
-          ? currentUser!.email
-          : (sbUser?.email ?? fbUser?.email ?? '');
+      final (uid, email) = _resolveUserIdentity();
 
       if (uid.isNotEmpty || email.isNotEmpty) {
         final qs = 'uid=${Uri.encodeQueryComponent(uid)}&email=${Uri.encodeQueryComponent(email)}';
@@ -151,6 +164,17 @@ class NotificationsNotifier extends StateNotifier<List<UserNotification>> {
       if (n.id == id) return n.copyWith(isRead: true);
       return n;
     }).toList();
+    if (id.startsWith('pnotif_')) {
+      final dbId = id.replaceFirst('pnotif_', '');
+      if (dbId.isNotEmpty) {
+        buildAuthHeaders().then((headers) {
+          http.put(
+            Uri.parse('${AppConstants.postgrestBaseUrl}/api/pg/pasajeros/notificaciones/$dbId/leer'),
+            headers: headers,
+          );
+        }).catchError((_) {});
+      }
+    }
   }
 
   void markAllAsRead() {
@@ -158,6 +182,16 @@ class NotificationsNotifier extends StateNotifier<List<UserNotification>> {
       _readIds.add(n.id);
     }
     state = state.map((n) => n.copyWith(isRead: true)).toList();
+    final (uid, email) = _resolveUserIdentity();
+    if (uid.isNotEmpty || email.isNotEmpty) {
+      buildAuthHeaders().then((headers) {
+        http.put(
+          Uri.parse('${AppConstants.postgrestBaseUrl}/api/pg/pasajeros/notificaciones/leer-todas'),
+          headers: {...headers, 'Content-Type': 'application/json'},
+          body: json.encode({'uid': uid, 'email': email}),
+        );
+      }).catchError((_) {});
+    }
   }
 
   void addNotification(UserNotification notification) {
