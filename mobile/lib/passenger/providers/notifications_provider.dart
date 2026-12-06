@@ -110,6 +110,7 @@ class NotificationsNotifier extends StateNotifier<List<UserNotification>> {
           for (final item in list) {
             final m = item as Map<String, dynamic>;
             final id = 'pnotif_${m['id'] ?? ''}';
+            final rawImg = (m['foto_url'] ?? m['imagen_url'] ?? m['foto_base64'])?.toString();
             items.add(UserNotification(
               id: id,
               title: (m['titulo'] ?? 'Notificación TecBus').toString(),
@@ -117,6 +118,7 @@ class NotificationsNotifier extends StateNotifier<List<UserNotification>> {
               type: (m['tipo'] ?? 'comunicado').toString(),
               createdAt: DateTime.tryParse((m['creado_en'] ?? '').toString()) ?? DateTime.now(),
               isRead: _readIds.contains(id) || m['leida'] == true,
+              imageUrl: (rawImg != null && rawImg.trim().isNotEmpty) ? rawImg.trim() : null,
             ));
           }
         }
@@ -142,13 +144,15 @@ class NotificationsNotifier extends StateNotifier<List<UserNotification>> {
           final tipo = (m['tipo'] ?? 'Alerta de ruta').toString();
           final ruta = (m['ruta_nombre'] ?? m['nombre_ruta'] ?? '').toString();
           final desc = (m['descripcion'] ?? '').toString();
+          final rawImg = (m['foto_url'] ?? m['foto_base64'])?.toString();
           items.add(UserNotification(
             id: id,
             title: ruta.isNotEmpty ? '$tipo · $ruta' : tipo,
             body: desc,
-            type: 'comunicado',
+            type: 'incidencia',
             createdAt: DateTime.tryParse((m['creado_en'] ?? '').toString()) ?? DateTime.now(),
             isRead: _readIds.contains(id),
+            imageUrl: (rawImg != null && rawImg.trim().isNotEmpty) ? rawImg.trim() : null,
           ));
         }
       }

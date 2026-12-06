@@ -6,7 +6,7 @@ import Modal from '../../components/common/Modal';
 import Pagination from '../../components/common/Pagination';
 import { showToast } from '../../components/common/Toast';
 import { postgresService, PgIncidencia } from '../../lib/postgresService';
-import { AlertTriangle, Clock, CheckCircle2, MoreVertical, Eye, RefreshCw, XCircle, Search } from 'lucide-react';
+import { AlertTriangle, Clock, CheckCircle2, MoreVertical, Eye, RefreshCw, XCircle, Search, Image as ImageIcon } from 'lucide-react';
 
 interface PgIncidenciaStats {
   total: number;
@@ -302,9 +302,16 @@ const Incidencias: React.FC = () => {
                   <td><StatusBadge status={getPrioLabel(inc.prioridad)} /></td>
                   <td><strong>{inc.tipo}</strong></td>
                   <td>
-                    <span style={{ fontSize: '0.83rem', display: 'inline-block', maxWidth: '220px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {inc.descripcion}
-                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span style={{ fontSize: '0.83rem', display: 'inline-block', maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {inc.descripcion}
+                      </span>
+                      {(inc.foto_base64 || inc.foto_url) && (
+                        <span title="Incluye evidencia fotográfica" style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', padding: '2px 6px', borderRadius: '10px', background: '#e0f2fe', color: '#0369a1', fontSize: '0.72rem', fontWeight: 600 }}>
+                          <ImageIcon size={12} /> Foto
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td>{inc.bus_id}{inc.bus_placa ? ` (${inc.bus_placa})` : ''}</td>
                   <td>{inc.conductor_nombre || inc.conductor_uid}</td>
@@ -388,6 +395,28 @@ const Incidencias: React.FC = () => {
                 {selectedIncident.descripcion}
               </p>
             </div>
+            {(selectedIncident.foto_base64 || selectedIncident.foto_url) && (() => {
+              const rawImg = (selectedIncident.foto_url || selectedIncident.foto_base64 || '').trim();
+              const imgSrc = rawImg.startsWith('http') || rawImg.startsWith('data:image')
+                ? rawImg
+                : `data:image/jpeg;base64,${rawImg}`;
+              return (
+                <div>
+                  <strong style={{ fontSize: '0.85rem', color: 'var(--primary-blue)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <ImageIcon size={15} /> Evidencia fotográfica:
+                  </strong>
+                  <div style={{ marginTop: '8px', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--border-color)', background: '#f8fafc', textAlign: 'center' }}>
+                    <a href={imgSrc} target="_blank" rel="noopener noreferrer" title="Abrir imagen en tamaño completo">
+                      <img
+                        src={imgSrc}
+                        alt={`Evidencia incidencia #${selectedIncident.id}`}
+                        style={{ maxWidth: '100%', maxHeight: '280px', objectFit: 'contain', display: 'block', margin: '0 auto' }}
+                      />
+                    </a>
+                  </div>
+                </div>
+              );
+            })()}
             {selectedIncident.estado !== 'resolved' && (
               <div style={{ display: 'flex', gap: '10px' }}>
                 {selectedIncident.estado === 'open' && (

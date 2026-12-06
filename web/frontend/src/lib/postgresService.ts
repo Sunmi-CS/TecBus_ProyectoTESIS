@@ -147,6 +147,7 @@ export interface PgIncidencia {
   nombre_ruta: string; conductor_uid: string; conductor_nombre: string;
   tipo: string; prioridad: string; estado: string; descripcion: string;
   lat: number | null; lng: number | null;
+  foto_base64?: string | null; foto_url?: string | null;
   resuelto_en: string | null; creado_en: string;
 }
 

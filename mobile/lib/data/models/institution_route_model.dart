@@ -215,9 +215,10 @@ class UserNotification {
   final String id;
   final String title;
   final String body;
-  final String type; // 'bus_campus' | 'comunicado' | 'acceso_facial' | 'bus_salida'
+  final String type; // 'bus_campus' | 'comunicado' | 'acceso_facial' | 'bus_salida' | 'sancion' | 'habilitado'
   final bool isRead;
   final DateTime createdAt;
+  final String? imageUrl;
 
   const UserNotification({
     required this.id,
@@ -226,10 +227,11 @@ class UserNotification {
     required this.type,
     required this.isRead,
     required this.createdAt,
+    this.imageUrl,
   });
 
   UserNotification copyWith({bool? isRead}) => UserNotification(
     id: id, title: title, body: body, type: type,
-    isRead: isRead ?? this.isRead, createdAt: createdAt,
+    isRead: isRead ?? this.isRead, createdAt: createdAt, imageUrl: imageUrl,
   );
 }
