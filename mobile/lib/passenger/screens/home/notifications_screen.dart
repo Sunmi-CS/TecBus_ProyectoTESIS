@@ -394,24 +394,17 @@ class _NotificationItem extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
+        margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(
           color: isUnread ? style.color.withValues(alpha: 0.04) : Colors.white,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isUnread ? style.color.withValues(alpha: 0.35) : AppColors.border,
             width: isUnread ? 1.2 : 1,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -419,131 +412,90 @@ class _NotificationItem extends StatelessWidget {
                 Container(width: 4, color: style.color),
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: style.color.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(style.icon, color: style.color, size: 20),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                        decoration: BoxDecoration(
-                                          color: style.color.withValues(alpha: 0.12),
-                                          borderRadius: BorderRadius.circular(12),
-                                        ),
-                                        child: Text(
-                                          style.label,
-                                          style: TextStyle(
-                                            color: style.color,
-                                            fontSize: 9.5,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: 0.4,
-                                          ),
-                                        ),
-                                      ),
-                                      if (isUnread) ...[
-                                        const SizedBox(width: 6),
-                                        Container(
-                                          width: 7,
-                                          height: 7,
-                                          decoration: BoxDecoration(
-                                            color: style.color,
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
-                                      ],
-                                      const Spacer(),
-                                      Text(
-                                        _formatTime(notification.createdAt),
-                                        style: const TextStyle(fontSize: 11, color: AppColors.textHint),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    notification.title,
-                                    style: TextStyle(
-                                      fontWeight: isUnread ? FontWeight.w800 : FontWeight.w600,
-                                      fontSize: 14.5,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    notification.body,
-                                    maxLines: 3,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: isUnread ? AppColors.textPrimary : AppColors.textSecondary,
-                                      fontSize: 12.5,
-                                      height: 1.4,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: style.color.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(style.icon, color: style.color, size: 18),
                         ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            if (hasImage)
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.image_outlined, size: 13, color: AppColors.primary),
-                                    SizedBox(width: 4),
-                                    Text(
-                                      'Incluye imagen',
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
+                                    decoration: BoxDecoration(
+                                      color: style.color.withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      style.label,
                                       style: TextStyle(
-                                        fontSize: 11,
-                                        color: AppColors.primary,
-                                        fontWeight: FontWeight.w600,
+                                        color: style.color,
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 0.3,
+                                      ),
+                                    ),
+                                  ),
+                                  if (isUnread) ...[
+                                    const SizedBox(width: 5),
+                                    Container(
+                                      width: 6,
+                                      height: 6,
+                                      decoration: BoxDecoration(
+                                        color: style.color,
+                                        shape: BoxShape.circle,
                                       ),
                                     ),
                                   ],
+                                  const Spacer(),
+                                  if (hasImage) ...[
+                                    const Icon(Icons.image_outlined, size: 13, color: AppColors.primary),
+                                    const SizedBox(width: 5),
+                                  ],
+                                  Text(
+                                    _formatTime(notification.createdAt),
+                                    style: const TextStyle(fontSize: 10.5, color: AppColors.textHint),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                notification.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontWeight: isUnread ? FontWeight.w800 : FontWeight.w600,
+                                  fontSize: 13.5,
+                                  color: AppColors.textPrimary,
                                 ),
                               ),
-                            const Spacer(),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'Ver detalle',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: style.color,
-                                  ),
+                              const SizedBox(height: 2),
+                              Text(
+                                notification.body,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: isUnread ? AppColors.textPrimary : AppColors.textSecondary,
+                                  fontSize: 12,
                                 ),
-                                const SizedBox(width: 2),
-                                Icon(Icons.chevron_right_rounded, size: 16, color: style.color),
-                              ],
-                            ),
-                          ],
+                              ),
+                            ],
+                          ),
                         ),
+                        const SizedBox(width: 4),
+                        const Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.textHint),
                       ],
                     ),
                   ),

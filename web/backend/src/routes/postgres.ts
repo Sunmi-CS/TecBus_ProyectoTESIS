@@ -1829,7 +1829,9 @@ router.get('/incidencias', async (req: Request, res: Response) => {
                 conductor_nombre, tipo, prioridad, estado, descripcion,
                 CAST(latitud AS double precision) AS latitud, CAST(longitud AS double precision) AS longitud,
                 CAST(latitud AS double precision) AS lat, CAST(longitud AS double precision) AS lng,
-                foto_base64, resuelto_en, creado_en, ruta_id, ruta_nombre
+                foto_base64,
+                (SELECT i.foto_url FROM public.incidencias i WHERE i.id = vw_incidencias_detalle.id) AS foto_url,
+                resuelto_en, creado_en, ruta_id, ruta_nombre
          FROM public.vw_incidencias_detalle${where}
          ORDER BY creado_en DESC`,
         params
