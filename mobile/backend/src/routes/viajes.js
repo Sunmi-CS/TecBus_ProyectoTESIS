@@ -276,18 +276,20 @@ const identificarRostro = asyncHandler(async (req, res) => {
   // Obtener datos del pasajero y validar si está habilitado o sancionado
   const passengerResult = await db.query(
     `
-      SELECT u.nombre, u.email, u.foto_url,
+      SELECT u.nombre, u.email, u.foto_url, u.activo,
              p.codigo_institucional AS codigo,
              p.autorizado_transporte,
+             p.pertenece_institucion,
              to_jsonb(p)->>'estado_acceso' AS estado_acceso,
              to_jsonb(p)->>'motivo_inhabilitacion' AS motivo_inhabilitacion,
              (
                SELECT sp.motivo
                FROM public.sanciones_pasajeros sp
                WHERE sp.pasajero_uid = u.uid
-                 AND sp.activa = true
-                 AND (sp.fecha_fin IS NULL OR sp.fecha_fin >= CURRENT_DATE)
-               ORDER BY sp.creado_en DESC
+                 AND sp.estado NOT IN ('levantada', 'cumplida')
+                 AND NOW() >= sp.fecha_inicio
+                 AND NOW() <= sp.fecha_fin
+               ORDER BY sp.fecha_fin DESC
                LIMIT 1
              ) AS sancion_motivo
       FROM public.usuarios u
@@ -299,45 +301,52 @@ const identificarRostro = asyncHandler(async (req, res) => {
   const passenger = passengerResult.rows[0] || {};
   const fullName = passenger.nombre || faceMatch.pasajero_uid;
 
-  if (passenger.estado_acceso === 'inhabilitado' || passenger.autorizado_transporte === false) {
-    const motivoMsg = passenger.motivo_inhabilitacion
-      ? `Acceso inhabilitado: ${passenger.motivo_inhabilitacion}`
-      : 'Acceso al transporte inhabilitado para este pasajero.';
-    await registrarRechazo({
-      viaje_activo_id: viajeActivo.id,
-      pasajero_uid: faceMatch.pasajero_uid,
-      conductor_uid: viajeActivo.conductor_uid || null,
-      motivo: 'pasajero_inhabilitado',
-      detalle: motivoMsg,
-    });
-    return res.status(403).json({
-      success: false,
-      code: 'TB003',
-      nombre: fullName,
-      message: motivoMsg,
-    });
+    if (
+      passenger.pertenece_institucion === false ||
+      passenger.activo === false ||
+      passenger.estado_acceso === 'inhabilitado' ||
+      passenger.autorizado_transporte === false
+    ) {
+      const motivoMsg = passenger.motivo_inhabilitacion
+        ? `Acceso inhabilitado: ${passenger.motivo_inhabilitacion}`
+      : (passenger.pertenece_institucion === false
+  ? 'Acceso denegado: ya no pertenece a TECSUP.'
+  : 'Acceso al transporte inhabilitado para este pasajero.');
+await registrarRechazo({
+  viaje_activo_id: viajeActivo.id,
+  pasajero_uid: faceMatch.pasajero_uid,
+  conductor_uid: viajeActivo.conductor_uid || null,
+  motivo: 'pasajero_inhabilitado',
+  detalle: motivoMsg,
+});
+return res.status(403).json({
+  success: false,
+  code: 'TB003',
+  nombre: fullName,
+  message: motivoMsg,
+});
   }
 
-  if (passenger.sancion_motivo) {
-    const sancionMsg = `Acceso restringido por sanción: ${passenger.sancion_motivo}`;
-    await registrarRechazo({
-      viaje_activo_id: viajeActivo.id,
-      pasajero_uid: faceMatch.pasajero_uid,
-      conductor_uid: viajeActivo.conductor_uid || null,
-      motivo: 'integrante_restringido',
-      detalle: sancionMsg,
-    });
-    return res.status(403).json({
-      success: false,
-      code: 'TB003',
-      nombre: fullName,
-      message: sancionMsg,
-    });
-  }
+if (passenger.sancion_motivo) {
+  const sancionMsg = `Acceso restringido por sanción: ${passenger.sancion_motivo}`;
+  await registrarRechazo({
+    viaje_activo_id: viajeActivo.id,
+    pasajero_uid: faceMatch.pasajero_uid,
+    conductor_uid: viajeActivo.conductor_uid || null,
+    motivo: 'integrante_restringido',
+    detalle: sancionMsg,
+  });
+  return res.status(403).json({
+    success: false,
+    code: 'TB003',
+    nombre: fullName,
+    message: sancionMsg,
+  });
+}
 
-  try {
-    const insertResult = await db.query(
-      `
+try {
+  const insertResult = await db.query(
+    `
         INSERT INTO public.historial_viajes (
           viaje_activo_id,
           pasajero_uid
@@ -345,47 +354,47 @@ const identificarRostro = asyncHandler(async (req, res) => {
         VALUES ($1, $2)
         RETURNING id, abordado_en
       `,
-      [viajeActivo.id, faceMatch.pasajero_uid]
-    );
+    [viajeActivo.id, faceMatch.pasajero_uid]
+  );
 
-    return res.status(201).json({
-      success: true,
-      message: 'Abordaje autorizado por reconocimiento facial.',
+  return res.status(201).json({
+    success: true,
+    message: 'Abordaje autorizado por reconocimiento facial.',
+    pasajero_uid: faceMatch.pasajero_uid,
+    nombre: fullName,
+    email: passenger.email || '',
+    foto_url: passenger.foto_url || null,
+    codigo: passenger.codigo || null,
+    data: {
+      id: insertResult.rows[0].id,
+      abordado_en: insertResult.rows[0].abordado_en,
+      similarity: Number(faceMatch.score.toFixed(6)),
+      threshold,
       pasajero_uid: faceMatch.pasajero_uid,
-      nombre: fullName,
-      email: passenger.email || '',
-      foto_url: passenger.foto_url || null,
-      codigo: passenger.codigo || null,
-      data: {
-        id: insertResult.rows[0].id,
-        abordado_en: insertResult.rows[0].abordado_en,
-        similarity: Number(faceMatch.score.toFixed(6)),
-        threshold,
-        pasajero_uid: faceMatch.pasajero_uid,
-        modelo: faceMatch.modelo,
-        dimension: faceMatch.dimension,
-      },
+      modelo: faceMatch.modelo,
+      dimension: faceMatch.dimension,
+    },
+  });
+} catch (error) {
+  const mapped = traducirErrorAbordaje(error);
+  if (mapped) {
+    await registrarRechazo({
+      viaje_activo_id: viajeActivo.id,
+      pasajero_uid: faceMatch.pasajero_uid,
+      conductor_uid: viajeActivo.conductor_uid || null,
+      motivo: mapped.motivo,
+      detalle: mapped.message,
     });
-  } catch (error) {
-    const mapped = traducirErrorAbordaje(error);
-    if (mapped) {
-      await registrarRechazo({
-        viaje_activo_id: viajeActivo.id,
-        pasajero_uid: faceMatch.pasajero_uid,
-        conductor_uid: viajeActivo.conductor_uid || null,
-        motivo: mapped.motivo,
-        detalle: mapped.message,
-      });
 
-      return res.status(mapped.status).json({
-        success: false,
-        code: mapped.code,
-        message: mapped.message,
-      });
-    }
-
-    throw error;
+    return res.status(mapped.status).json({
+      success: false,
+      code: mapped.code,
+      message: mapped.message,
+    });
   }
+
+  throw error;
+}
 });
 
 router.post('/identificar-rostro', identificarRostro);
