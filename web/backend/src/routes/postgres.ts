@@ -726,6 +726,15 @@ router.post('/buses', verifyToken, requireRole(['administrador']), async (req: R
         conductorUid || null
       ]
     );
+    if (conductorUid) {
+      const rutaTxt = rutaAsignada ? ` · Ruta: ${rutaAsignada}` : '';
+      await registrarNotificacionConductor(
+        conductorUid,
+        'Unidad asignada',
+        `Se te asignó el bus ${placa || busId} (${busId})${rutaTxt}.`,
+        'asignacion'
+      );
+    }
     res.status(201).json({ status: 'OK', message: 'Bus creado en PostgreSQL', data: result.rows[0] });
   } catch (err: any) {
     res.status(500).json({ error: 'Error al crear bus en PostgreSQL', details: err.message });
@@ -1195,6 +1204,13 @@ router.post('/viajes', verifyToken, requireRole(['administrador']), async (req: 
     }
 
     await client.query('COMMIT');
+
+    await registrarNotificacionConductor(
+      conductor_uid,
+      iniciar_inmediatamente ? 'Viaje iniciado en tu unidad' : 'Nuevo servicio programado',
+      `Ruta: ${rutaCheck.rows[0].nombre} · Bus: ${bus_id} · Fecha: ${fechaViaje} · Salida: ${hora_salida}.`,
+      'asignacion'
+    );
 
     res.status(201).json({
       status: 'OK',
@@ -2452,6 +2468,18 @@ router.post('/conductores', requireRole(['administrador']), async (req: Request,
 
     await client.query('COMMIT');
 
+    if (supabaseUid && (rutaValida || busValido)) {
+      const detalles: string[] = [];
+      if (rutaValida) detalles.push(`Ruta: ${rutaValida}`);
+      if (busValido) detalles.push(`Bus: ${busValido}`);
+      await registrarNotificacionConductor(
+        supabaseUid,
+        'Asignación inicial de operación',
+        `Se configuró tu asignación (${detalles.join(' · ')}).`,
+        'asignacion'
+      );
+    }
+
     res.status(201).json({
       status: 'OK',
       message: emailSent
@@ -2592,6 +2620,22 @@ router.put('/conductores/:uid', requireRole(['administrador']), async (req: Requ
     }
 
     await client.query('COMMIT');
+
+    if (ruta_id !== undefined || bus_id !== undefined) {
+      const cambios: string[] = [];
+      if (ruta_id !== undefined) {
+        cambios.push(ruta_id && ruta_id.trim() ? `Ruta asignada: ${ruta_id.trim()}` : 'Ruta desasignada');
+      }
+      if (bus_id !== undefined) {
+        cambios.push(bus_id && bus_id.trim() ? `Bus asignado: ${bus_id.trim()}` : 'Bus desasignado');
+      }
+      await registrarNotificacionConductor(
+        uid,
+        'Actualización de ruta o unidad',
+        `El administrador actualizó tu asignación operativa (${cambios.join(' · ')}).`,
+        'cambio'
+      );
+    }
 
     // Sincronizar actualización con Supabase Auth
     try {
@@ -3108,6 +3152,35 @@ async function registrarNotificacionPasajero(
     );
   } catch (err: any) {
     console.warn('[NotificacionesPasajero] Error guardando notificación:', err.message);
+  }
+}
+
+async function registrarNotificacionConductor(
+  conductorUid: string,
+  titulo: string,
+  cuerpo: string,
+  tipo = 'asignacion'
+) {
+  if (!conductorUid) return;
+  try {
+    await query(`
+      CREATE TABLE IF NOT EXISTS public.notificaciones_conductores (
+        id bigserial PRIMARY KEY,
+        conductor_uid text NOT NULL,
+        titulo text NOT NULL,
+        cuerpo text NOT NULL,
+        tipo text NOT NULL DEFAULT 'asignacion',
+        leida boolean NOT NULL DEFAULT false,
+        creado_en timestamptz NOT NULL DEFAULT now()
+      )
+    `);
+    await query(
+      `INSERT INTO public.notificaciones_conductores (conductor_uid, titulo, cuerpo, tipo)
+       VALUES ($1, $2, $3, $4)`,
+      [conductorUid, titulo, cuerpo, tipo]
+    );
+  } catch (err: any) {
+    console.warn('[NotificacionesConductor] Error guardando notificación:', err.message);
   }
 }
 

@@ -1258,4 +1258,61 @@ router.put('/pasajeros/suscripciones', async (req, res) => {
   }
 });
 
+// GET /api/pg/conductores/:uid/notificaciones — historial y tiempo real de notificaciones del conductor
+router.get('/conductores/:uid/notificaciones', async (req, res) => {
+  const uidParam = String(req.params.uid || '').trim();
+  const emailParam = String(req.query.email || '').trim().toLowerCase();
+  if (!uidParam && !emailParam) {
+    return res.json({ status: 'OK', data: [] });
+  }
+  try {
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS public.notificaciones_conductores (
+        id bigserial PRIMARY KEY,
+        conductor_uid text NOT NULL,
+        titulo text NOT NULL,
+        cuerpo text NOT NULL,
+        tipo text NOT NULL DEFAULT 'asignacion',
+        leida boolean NOT NULL DEFAULT false,
+        creado_en timestamptz NOT NULL DEFAULT now()
+      )
+    `);
+    let targetUid = uidParam;
+    if (emailParam || uidParam) {
+      const uRes = await db.query(
+        `SELECT uid FROM public.usuarios WHERE uid = $1 OR ($2 <> '' AND LOWER(email) = $2) LIMIT 1`,
+        [uidParam, emailParam]
+      );
+      if (uRes.rowCount && uRes.rows[0].uid) {
+        targetUid = uRes.rows[0].uid;
+      }
+    }
+    const r = await db.query(
+      `SELECT id, conductor_uid, titulo, cuerpo, tipo, leida, creado_en::text
+       FROM public.notificaciones_conductores
+       WHERE conductor_uid = $1
+       ORDER BY creado_en DESC
+       LIMIT 100`,
+      [targetUid]
+    );
+    res.json({ status: 'OK', data: r.rows });
+  } catch (err) {
+    res.status(500).json({ error: 'Error al obtener notificaciones del conductor', details: err.message });
+  }
+});
+
+// PUT /api/pg/conductores/notificaciones/:id/leer — marcar notificación del conductor como leída
+router.put('/conductores/notificaciones/:id/leer', async (req, res) => {
+  const { id } = req.params;
+  try {
+    await db.query(
+      `UPDATE public.notificaciones_conductores SET leida = true WHERE id = $1`,
+      [id]
+    );
+    res.json({ status: 'OK' });
+  } catch (err) {
+    res.status(500).json({ error: 'Error al marcar notificación como leída', details: err.message });
+  }
+});
+
 module.exports = router;
