@@ -3232,56 +3232,8 @@ router.get('/pasajeros/notificaciones', async (req: Request, res: Response) => {
   }
 });
 
-let autoEnrolInProgress = false;
-let lastAutoEnrolAt = 0;
-
-async function autoEnrolarFotosFaltantes() {
-  const now = Date.now();
-  if (autoEnrolInProgress || now - lastAutoEnrolAt < 30000) return;
-  autoEnrolInProgress = true;
-  lastAutoEnrolAt = now;
-  try {
-    const pendientes = await query(`
-      SELECT u.uid, u.foto_url
-      FROM public.usuarios u
-      LEFT JOIN public.biometria_facial bf
-        ON bf.pasajero_uid = u.uid AND bf.activo = true AND bf.dimension = 128
-      WHERE u.rol = 'pasajero'
-        AND u.foto_url IS NOT NULL
-        AND TRIM(u.foto_url) <> ''
-        AND bf.pasajero_uid IS NULL
-      LIMIT 20
-    `);
-    for (const row of pendientes.rows) {
-      try {
-        const emb = await extractEmbeddingWithPython(String(row.foto_url));
-        if (emb && emb.length === 128) {
-          const vecStr = '[' + emb.join(',') + ']';
-          await query(`UPDATE public.usuarios SET biometria_embedding = $1::vector WHERE uid = $2`, [vecStr, row.uid]);
-          await query(`
-            INSERT INTO public.biometria_facial (pasajero_uid, embedding, dimension, modelo, activo, actualizado_en)
-            VALUES ($1, $2, 128, 'mobilefacenet', true, NOW())
-            ON CONFLICT (pasajero_uid) DO UPDATE
-            SET embedding = EXCLUDED.embedding, dimension = 128, modelo = 'mobilefacenet', activo = true, actualizado_en = NOW()
-          `, [row.uid, emb]);
-          console.log(`[AutoEnrol] Biometría enrolada automáticamente desde foto_url para ${row.uid}`);
-        }
-      } catch (innerErr: any) {
-        console.warn(`[AutoEnrol] No se pudo procesar foto de ${row.uid}:`, innerErr?.message || innerErr);
-      }
-    }
-  } catch (err: any) {
-    console.warn('[AutoEnrol] Error buscando fotos pendientes:', err?.message || err);
-  } finally {
-    autoEnrolInProgress = false;
-  }
-}
-
-setTimeout(() => { autoEnrolarFotosFaltantes(); }, 4000);
-
 // GET /api/pg/pasajeros — listar padrón de pasajeros con ruta, métricas, estado institucional y suspensión
 router.get('/pasajeros', async (req: Request, res: Response) => {
-  autoEnrolarFotosFaltantes();
   const { tipo_institucional, estado_institucional, acceso_transporte, search } = req.query;
   try {
     await query(`
