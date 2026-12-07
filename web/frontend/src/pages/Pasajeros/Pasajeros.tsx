@@ -2375,113 +2375,48 @@ export default function Pasajeros() {
           </form>
         </Modal>
 
-        {/* ─── MODAL: CAPTURAR / ENROLAR BIOMETRÍA FACIAL ──────────── */}
+        {/* ─── MODAL: VISUALIZAR FOTO BIOMÉTRICA DEL PASAJERO ──────────── */}
         <Modal
           isOpen={bioModalOpen}
           onClose={() => { stopCamera(); setBioModalOpen(false); }}
-          title={`Enrolamiento Biométrico Facial: ${bioTarget?.nombre || ''}`}
+          title={`Foto Biométrica: ${bioTarget?.nombre || ''}`}
+          maxWidth="440px"
         >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ background: '#F0F9FF', border: '1px solid #BAE6FD', borderRadius: '8px', padding: '12px', fontSize: '0.85rem', color: '#0369A1' }}>
-              <p style={{ margin: 0 }}>
-                El escaneo facial del conductor utiliza <strong>pgvector</strong> en PostgreSQL con búsqueda de similitud coseno.
-                Capture una foto clara y frontal del rostro para generar y almacenar el vector biométrico de 128 dimensiones.
-              </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', alignItems: 'center' }}>
+            <div
+              style={{
+                width: '100%',
+                height: '320px',
+                background: '#F8FAFC',
+                border: '1px solid #E2E8F0',
+                borderRadius: '12px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                overflow: 'hidden',
+              }}
+            >
+              {bioFotoPreview ? (
+                <img
+                  src={bioFotoPreview}
+                  alt={`Foto de ${bioTarget?.nombre || 'pasajero'}`}
+                  style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                />
+              ) : (
+                <div style={{ color: '#94A3B8', fontSize: '0.9rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+                  <ScanFace size={44} />
+                  <span>Sin foto registrada</span>
+                </div>
+              )}
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', alignItems: 'start' }}>
-              {/* Sección Cámara Web */}
-              <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '12px', textAlign: 'center' }}>
-                <h4 style={{ margin: '0 0 10px 0', fontSize: '0.85rem', color: '#374151' }}>Cámara Web en Vivo</h4>
-                <div style={{ width: '100%', height: '200px', background: '#111827', borderRadius: '8px', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-                  <video
-                    ref={videoRef}
-                    autoPlay
-                    playsInline
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: cameraActive ? 'block' : 'none' }}
-                  />
-                  <canvas ref={canvasRef} style={{ display: 'none' }} />
-                  {!cameraActive && (
-                    <div style={{ color: '#9CA3AF', fontSize: '0.85rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-                      <Camera size={32} />
-                      <span>Cámara inactiva</span>
-                    </div>
-                  )}
-                </div>
-
-                <div style={{ marginTop: '10px', display: 'flex', gap: '8px', justifyContent: 'center' }}>
-                  {!cameraActive ? (
-                    <button
-                      type="button"
-                      onClick={startCamera}
-                      style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #08B8E8', background: '#F0F9FF', color: '#0369A1', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                    >
-                      <Camera size={14} /> Activar Cámara
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        onClick={capturePhoto}
-                        style={{ padding: '6px 14px', borderRadius: '6px', border: 'none', background: '#059669', color: '#FFFFFF', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
-                      >
-                        Capturar Frame
-                      </button>
-                      <button
-                        type="button"
-                        onClick={stopCamera}
-                        style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #D1D5DB', background: '#FFFFFF', color: '#374151', fontSize: '0.8rem', cursor: 'pointer' }}
-                      >
-                        Detener
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              {/* Sección Subir Archivo y Preview */}
-              <div style={{ border: '1px solid #E5E7EB', borderRadius: '8px', padding: '12px', textAlign: 'center' }}>
-                <h4 style={{ margin: '0 0 10px 0', fontSize: '0.85rem', color: '#374151' }}>Foto Seleccionada / Rostro Enrolado</h4>
-                <div style={{ width: '100%', height: '200px', background: '#F9FAFB', border: '1px dashed #D1D5DB', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-                  {bioFotoPreview ? (
-                    <img
-                      src={bioFotoPreview}
-                      alt="Rostro Enrolado"
-                      style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                    />
-                  ) : (
-                    <div style={{ color: '#9CA3AF', fontSize: '0.85rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px' }}>
-                      <ScanFace size={36} />
-                      <span>Sin captura disponible</span>
-                    </div>
-                  )}
-                </div>
-
-                <div style={{ marginTop: '10px' }}>
-                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 12px', borderRadius: '6px', border: '1px solid #D1D5DB', background: '#FFFFFF', color: '#374151', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}>
-                    <Upload size={14} /> Subir Imagen
-                    <input type="file" accept="image/*" onChange={handleBioFileChange} style={{ display: 'none' }} />
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
+            <div style={{ width: '100%', display: 'flex', justifyContent: 'flex-end' }}>
               <button
                 type="button"
                 onClick={() => { stopCamera(); setBioModalOpen(false); }}
-                style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid #D1D5DB', background: '#FFFFFF', color: '#374151', fontSize: '0.85rem', cursor: 'pointer' }}
+                style={{ padding: '8px 18px', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#FFFFFF', color: '#374151', fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}
               >
                 Cerrar
-              </button>
-              <button
-                type="button"
-                disabled={submittingBio || (!bioFotoBase64 && !bioFotoPreview)}
-                onClick={handleSubmitBio}
-                style={{ padding: '8px 20px', borderRadius: '6px', border: 'none', background: '#059669', color: '#FFFFFF', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              >
-                <ScanFace size={16} />
-                {submittingBio ? 'Enrolando Vector en PostgreSQL...' : 'Guardar y Enrolar Biometría'}
               </button>
             </div>
           </div>
