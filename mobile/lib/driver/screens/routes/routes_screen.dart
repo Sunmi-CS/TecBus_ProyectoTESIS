@@ -20,7 +20,6 @@ class RoutesScreen extends ConsumerStatefulWidget {
 }
 
 class _RoutesScreenState extends ConsumerState<RoutesScreen> {
-
   @override
   Widget build(BuildContext context) {
     final routeDataAsync = ref.watch(driverRouteProvider);
@@ -32,6 +31,32 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
           children: [
             _buildHeader(data),
             _buildRouteBar(data),
+            if (data.stops.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 4,
+                      height: 15,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0C4198),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'PARADEROS DE LA RUTA (${data.stops.length})',
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFF0F172A),
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             Expanded(
               child: _buildTimeline(data),
             ),
@@ -40,20 +65,28 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
       ),
       loading: () => Scaffold(
         backgroundColor: AppColors.background,
-        body: const Center(child: CircularProgressIndicator()),
+        body: const Center(child: CircularProgressIndicator(color: Color(0xFF0C4198))),
       ),
       error: (err, stack) => Scaffold(
         backgroundColor: AppColors.background,
         body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text('Error al cargar la ruta:', style: GoogleFonts.poppins(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              Text(err.toString(), style: GoogleFonts.poppins(color: AppColors.error), textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              ElevatedButton(onPressed: () => ref.refresh(driverRouteProvider), child: const Text('REINTENTAR')),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text('Error al cargar la ruta:',
+                    style: GoogleFonts.poppins(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                Text(err.toString(),
+                    style: GoogleFonts.poppins(color: AppColors.error),
+                    textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                    onPressed: () => ref.refresh(driverRouteProvider),
+                    child: const Text('REINTENTAR')),
+              ],
+            ),
           ),
         ),
       ),
@@ -69,7 +102,7 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
       gpsOn: true,
       unreadCount: 0,
       onNotificationTap: () => Navigator.push(context,
-        MaterialPageRoute(builder: (_) => const NotificationsScreen())),
+          MaterialPageRoute(builder: (_) => const NotificationsScreen())),
       onProfileTap: () {},
       subtitle: 'Mi Ruta Asignada',
       routeName: data.routeName.toUpperCase(),
@@ -82,50 +115,107 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
 
   Widget _buildRouteBar(DriverRouteData data) {
     final completedStops = data.stops.where((s) => s.isCompleted).length;
+    const Color primaryBlue = Color(0xFF0C4198);
+
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white, borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: primaryBlue.withValues(alpha: 0.16), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: primaryBlue.withValues(alpha: 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
-      child: Row(children: [
-        Expanded(child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('PROGRESO', style: GoogleFonts.poppins(
-              fontSize: 9, color: AppColors.textMuted, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: data.stops.isEmpty ? 0.0 : completedStops / data.stops.length,
-                minHeight: 6,
-                backgroundColor: AppColors.border,
-                valueColor: const AlwaysStoppedAnimation<Color>(AppColors.success),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'PROGRESO DEL RECORRIDO',
+                  style: GoogleFonts.poppins(
+                    fontSize: 9.5,
+                    color: const Color(0xFF64748B),
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.4,
+                  ),
+                ),
+                const SizedBox(height: 7),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: data.stops.isEmpty ? 0.0 : completedStops / data.stops.length,
+                    minHeight: 8,
+                    backgroundColor: const Color(0xFFF1F5F9),
+                    valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF16A34A)),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '$completedStops / ${data.stops.length} paraderos completados',
+                  style: GoogleFonts.poppins(
+                    fontSize: 10.5,
+                    color: const Color(0xFF475569),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEAF1FB),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  data.routeStartTime,
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: primaryBlue,
+                  ),
+                ),
+                Text(
+                  'Salida',
+                  style: GoogleFonts.poppins(
+                    fontSize: 9,
+                    color: const Color(0xFF475569),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+            decoration: BoxDecoration(
+              color: const Color(0xFFDCFCE7),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFF69BD04).withValues(alpha: 0.5)),
+            ),
+            child: Text(
+              'ACTIVA',
+              style: GoogleFonts.poppins(
+                color: const Color(0xFF15803D),
+                fontSize: 9.5,
+                fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(height: 4),
-            Text('$completedStops / ${data.stops.length} paraderos',
-              style: GoogleFonts.poppins(fontSize: 10, color: AppColors.textMuted)),
-          ],
-        )),
-        const SizedBox(width: 16),
-        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(data.routeStartTime, style: GoogleFonts.poppins(
-            fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.primary)),
-          Text('Hora de salida', style: GoogleFonts.poppins(
-            fontSize: 9, color: AppColors.textMuted)),
-        ]),
-        const SizedBox(width: 12),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: AppColors.success, borderRadius: BorderRadius.circular(6)),
-          child: Text('ACTIVA', style: GoogleFonts.poppins(
-            color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700)),
-        ),
-      ]),
+          ),
+        ],
+      ),
     );
   }
 
@@ -143,18 +233,16 @@ class _RoutesScreenState extends ConsumerState<RoutesScreen> {
       );
     }
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 100),
       itemCount: data.stops.length,
       itemBuilder: (ctx, i) {
         final stop = data.stops[i];
         final isLast = i == data.stops.length - 1;
         return _StopTimelineItem(
-          stop: stop, isLast: isLast,
-          delay: Duration(milliseconds: 60 * i));
+            stop: stop, isLast: isLast, delay: Duration(milliseconds: 55 * i));
       },
     );
   }
-
 }
 
 // ── Stop Timeline Item ────────────────────────────────────────────────────────
@@ -162,93 +250,206 @@ class _StopTimelineItem extends StatelessWidget {
   final StopModel stop;
   final bool isLast;
   final Duration delay;
-  const _StopTimelineItem({required this.stop, required this.isLast, required this.delay});
+  const _StopTimelineItem(
+      {required this.stop, required this.isLast, required this.delay});
 
   @override
   Widget build(BuildContext context) {
-    Color dotColor = stop.isCompleted ? AppColors.success
-        : stop.isCurrent ? AppColors.primary : AppColors.border;
+    const Color primaryBlue = Color(0xFF0C4198);
+    final Color dotColor = stop.isCompleted
+        ? const Color(0xFF16A34A)
+        : stop.isCurrent
+            ? primaryBlue
+            : const Color(0xFF94A3B8);
 
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 44, child: Column(children: [
-            Container(
-              width: 32, height: 32,
-              decoration: BoxDecoration(
-                color: stop.isCurrent ? AppColors.primary
-                  : dotColor.withValues(alpha: 0.15),
-                shape: BoxShape.circle,
-                border: Border.all(color: dotColor, width: 1.5)),
-              child: Center(child: stop.isCompleted
-                ? const Icon(Icons.check_rounded, color: Colors.white, size: 16)
-                : Text('${stop.order}', style: GoogleFonts.poppins(
-                    fontSize: 11, fontWeight: FontWeight.w800,
-                    color: stop.isCurrent ? Colors.white : dotColor))),
-            ),
-            if (!isLast) Expanded(child: Container(
-              width: 2, margin: const EdgeInsets.symmetric(vertical: 4),
-              color: stop.isCompleted
-                ? AppColors.success.withValues(alpha: 0.4) : AppColors.border)),
-          ])),
-          const SizedBox(width: 10),
-          Expanded(child: Padding(
-            padding: EdgeInsets.only(bottom: isLast ? 0 : 10),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: stop.isCurrent
-                  ? AppColors.primary.withValues(alpha: 0.06) : Colors.white,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: stop.isCurrent
-                    ? AppColors.primary.withValues(alpha: 0.25) : AppColors.border)),
-              child: Row(children: [
-                Expanded(child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(stop.name, style: GoogleFonts.poppins(
-                      fontSize: 13, fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary)),
-                    const SizedBox(height: 2),
-                    Text(stop.address, style: GoogleFonts.poppins(
-                      fontSize: 10, color: AppColors.textMuted)),
-                    if (stop.isCurrent) ...[
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          borderRadius: BorderRadius.circular(4)),
-                        child: Text('🚌 BUS AQUÍ', style: GoogleFonts.poppins(
-                          color: Colors.white, fontSize: 9,
-                          fontWeight: FontWeight.w700)),
+          SizedBox(
+            width: 38,
+            child: Column(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: stop.isCurrent
+                        ? primaryBlue
+                        : stop.isCompleted
+                            ? const Color(0xFF16A34A)
+                            : const Color(0xFFEAF1FB),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: stop.isCurrent || stop.isCompleted
+                          ? dotColor
+                          : primaryBlue.withValues(alpha: 0.35),
+                      width: 1.5,
+                    ),
+                    boxShadow: stop.isCurrent
+                        ? [
+                            BoxShadow(
+                              color: primaryBlue.withValues(alpha: 0.25),
+                              blurRadius: 8,
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Center(
+                    child: stop.isCompleted
+                        ? const Icon(Icons.check_rounded, color: Colors.white, size: 16)
+                        : Text(
+                            '${stop.order}',
+                            style: GoogleFonts.poppins(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: stop.isCurrent ? Colors.white : primaryBlue,
+                            ),
+                          ),
+                  ),
+                ),
+                if (!isLast)
+                  Expanded(
+                    child: Container(
+                      width: 2.5,
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      decoration: BoxDecoration(
+                        color: stop.isCompleted
+                            ? const Color(0xFF16A34A).withValues(alpha: 0.45)
+                            : const Color(0xFFCBD5E1),
+                        borderRadius: BorderRadius.circular(2),
                       ),
-                    ],
-                  ],
-                )),
-                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Row(children: [
-                    const Icon(Icons.access_time_rounded, size: 11,
-                      color: AppColors.textMuted),
-                    const SizedBox(width: 3),
-                    Text(stop.estimatedArrival, style: GoogleFonts.poppins(
-                      fontSize: 11, fontWeight: FontWeight.w700,
-                      color: AppColors.textSecondary)),
-                  ]),
-                  if (stop.isCompleted) ...[
-                    const SizedBox(height: 4),
-                    const Icon(Icons.check_circle_rounded,
-                      color: AppColors.success, size: 14),
-                  ],
-                ]),
-              ]),
+                    ),
+                  ),
+              ],
             ),
-          )),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: isLast ? 0 : 10),
+              child: Container(
+                padding: const EdgeInsets.all(13),
+                decoration: BoxDecoration(
+                  color: stop.isCurrent ? const Color(0xFFEAF1FB) : Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: stop.isCurrent
+                        ? primaryBlue.withValues(alpha: 0.4)
+                        : const Color(0xFFE2E8F0),
+                    width: stop.isCurrent ? 1.3 : 1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.025),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            stop.name,
+                            style: GoogleFonts.poppins(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF0F172A),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            stop.address,
+                            style: GoogleFonts.poppins(
+                              fontSize: 10.5,
+                              color: const Color(0xFF64748B),
+                            ),
+                          ),
+                          if (stop.isCurrent) ...[
+                            const SizedBox(height: 7),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 9, vertical: 3.5),
+                              decoration: BoxDecoration(
+                                color: primaryBlue,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.directions_bus_rounded,
+                                      size: 12, color: Colors.white),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    'BUS AQUÍ',
+                                    style: GoogleFonts.poppins(
+                                      color: Colors.white,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: stop.isCurrent
+                                ? Colors.white
+                                : const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.access_time_rounded,
+                                size: 11,
+                                color: stop.isCurrent
+                                    ? primaryBlue
+                                    : const Color(0xFF64748B),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                stop.estimatedArrival,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: stop.isCurrent
+                                      ? primaryBlue
+                                      : const Color(0xFF475569),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (stop.isCompleted) ...[
+                          const SizedBox(height: 6),
+                          const Icon(Icons.check_circle_rounded,
+                              color: Color(0xFF16A34A), size: 15),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ],
       ),
-    ).animate().fadeIn(delay: delay).slideX(begin: 0.05);
+    ).animate().fadeIn(delay: delay).slideX(begin: 0.04);
   }
 }
-
