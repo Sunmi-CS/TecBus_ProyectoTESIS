@@ -108,20 +108,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ? conductorState!.rutaNombre
         : (conductorState?.rutaId.isNotEmpty == true ? 'Ruta ${conductorState!.rutaId}' : 'Sin ruta asignada');
 
+    const Color primaryBlue = Color(0xFF0C4198);
+
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: Text('Mi Perfil', style: GoogleFonts.poppins(
-          color: AppColors.textPrimary, fontSize: 16, fontWeight: FontWeight.w700)),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(color: AppColors.border, height: 1)),
-      ),
       body: SingleChildScrollView(
         child: Column(children: [
-          // Avatar header
+          // Avatar header moderno con degradado institucional
           _buildProfileHeader(driverName, rutaName, conductorState?.fotoUrl),
 
           const SizedBox(height: 16),
@@ -129,21 +122,46 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           // Bus and license details card
           _buildDriverStatsCard(busPlate, licenseCat),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
 
           // Opciones
+          Padding(
+            padding: const EdgeInsets.only(left: 22, bottom: 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'OPCIONES DE CUENTA',
+                style: GoogleFonts.poppins(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: const Color(0xFF64748B),
+                  letterSpacing: 1.0,
+                ),
+              ),
+            ),
+          ),
           Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16),
+            margin: const EdgeInsets.symmetric(horizontal: 18),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+              boxShadow: [
+                BoxShadow(
+                  color: primaryBlue.withValues(alpha: 0.05),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
-            child: Column(
-              children: _items.asMap().entries.map((e) {
-                final isLast = e.key == _items.length - 1;
-                return _buildListItem(context, e.value, isLast, e.key);
-              }).toList(),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: Column(
+                children: _items.asMap().entries.map((e) {
+                  final isLast = e.key == _items.length - 1;
+                  return _buildListItem(context, e.value, isLast, e.key);
+                }).toList(),
+              ),
             ),
           ),
 
@@ -151,33 +169,38 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
           // Cerrar sesión
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: GestureDetector(
-              onTap: () => _confirmLogout(context),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 15),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: OutlinedButton.icon(
+                onPressed: () => _confirmLogout(context),
+                icon: const Icon(Icons.logout_rounded, color: Color(0xFFDC2626), size: 20),
+                label: Text(
+                  'Cerrar sesión',
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFFDC2626),
+                  ),
                 ),
-                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  const Icon(Icons.logout_rounded, color: AppColors.error, size: 20),
-                  const SizedBox(width: 8),
-                  Text('Cerrar sesión', style: GoogleFonts.poppins(
-                    fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.error)),
-                ]),
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: const Color(0xFFFEF2F2),
+                  side: BorderSide(color: const Color(0xFFDC2626).withValues(alpha: 0.35)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
               ),
             ),
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 22),
 
           Text('Top On Conductor v1.0.0', style: GoogleFonts.poppins(
-            fontSize: 11, color: AppColors.textMuted)),
+            fontSize: 11, color: AppColors.textMuted, fontWeight: FontWeight.w600)),
           Text('Sistema de Telemetría Institucional', style: GoogleFonts.poppins(
-            fontSize: 11, color: AppColors.textMuted)),
+            fontSize: 10.5, color: AppColors.textMuted)),
           const SizedBox(height: 100),
         ]),
       ),
@@ -185,80 +208,149 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Widget _buildProfileHeader(String name, String ruta, String? fotoUrl) {
+    const Color primaryBlue = Color(0xFF0C4198);
+
     return Container(
       width: double.infinity,
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(vertical: 28),
-      child: Column(children: [
-        Stack(
-          children: [
-            Container(
-              width: 84, height: 84,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.primary, width: 2),
-                color: const Color(0xFFE2E8F0),
-              ),
-              child: ClipOval(
-                child: (fotoUrl != null && fotoUrl.isNotEmpty)
-                    ? Image.network(
-                        fotoUrl,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Icon(Icons.person, size: 48, color: AppColors.primary),
-                      )
-                    : const Icon(Icons.person, size: 48, color: AppColors.primary),
-              ),
-            ),
-            Positioned(
-              bottom: 0,
-              right: 0,
-              child: GestureDetector(
-                onTap: _isUploadingPhoto ? null : _pickAndUploadPhoto,
-                child: Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF0C4198), Color(0xFF062356)],
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 26),
+          child: Column(
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Mi Perfil',
+                  style: GoogleFonts.poppins(
+                    color: Colors.white,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
                   ),
-                  child: _isUploadingPhoto
-                      ? const Padding(
-                          padding: EdgeInsets.all(6),
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                        )
-                      : const Icon(Icons.camera_alt, color: Colors.white, size: 16),
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Text(name, style: GoogleFonts.poppins(
-          fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-          decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.primary.withValues(alpha: 0.2)),
+              const SizedBox(height: 16),
+              Stack(
+                children: [
+                  Container(
+                    width: 88,
+                    height: 88,
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0xFF69BD04), width: 2.2),
+                      color: Colors.white,
+                    ),
+                    child: ClipOval(
+                      child: (fotoUrl != null && fotoUrl.isNotEmpty)
+                          ? Image.network(
+                              fotoUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.person,
+                                size: 46,
+                                color: primaryBlue,
+                              ),
+                            )
+                          : const Icon(Icons.person, size: 46, color: primaryBlue),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: 0,
+                    right: 0,
+                    child: GestureDetector(
+                      onTap: _isUploadingPhoto ? null : _pickAndUploadPhoto,
+                      child: Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF69BD04),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2),
+                        ),
+                        child: _isUploadingPhoto
+                            ? const Padding(
+                                padding: EdgeInsets.all(6),
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.camera_alt, color: Colors.white, size: 15),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                name,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 17.5,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.route_rounded, size: 14, color: Color(0xFF86EFAC)),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'Ruta: $ruta',
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          child: Text('Ruta: $ruta', style: GoogleFonts.poppins(
-            fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.primary)),
         ),
-      ]),
+      ),
     );
   }
 
   Widget _buildDriverStatsCard(String plate, String license) {
+    const Color primaryBlue = Color(0xFF0C4198);
+
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.symmetric(horizontal: 18),
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: primaryBlue.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -267,18 +359,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             icon: Icons.assignment_ind_rounded,
             label: 'Licencia',
             value: license,
+            color: primaryBlue,
           ),
-          Container(width: 1, height: 40, color: AppColors.border),
+          Container(width: 1, height: 42, color: const Color(0xFFE2E8F0)),
           _StatItem(
             icon: Icons.directions_bus_rounded,
             label: 'Placa Bus',
             value: plate,
+            color: const Color(0xFF0284C7),
           ),
-          Container(width: 1, height: 40, color: AppColors.border),
+          Container(width: 1, height: 42, color: const Color(0xFFE2E8F0)),
           const _StatItem(
             icon: Icons.star_rate_rounded,
             label: 'Calificación',
             value: '5.0',
+            color: Color(0xFFEAB308),
           ),
         ],
       ),
@@ -286,24 +381,34 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Widget _buildListItem(BuildContext context, _MenuItem item, bool isLast, int index) {
+    const Color primaryBlue = Color(0xFF0C4198);
+
     return Column(children: [
       ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
         leading: Container(
-          width: 38, height: 38,
+          width: 40,
+          height: 40,
           decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(10),
+            color: const Color(0xFFEAF1FB),
+            borderRadius: BorderRadius.circular(11),
           ),
-          child: Icon(item.icon, color: AppColors.primary, size: 20),
+          child: Icon(item.icon, color: primaryBlue, size: 20),
         ),
-        title: Text(item.label, style: GoogleFonts.poppins(
-          fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+        title: Text(
+          item.label,
+          style: GoogleFonts.poppins(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+            color: const Color(0xFF0F172A),
+          ),
+        ),
         trailing: const Icon(Icons.chevron_right_rounded,
-          color: AppColors.textMuted, size: 22),
+            color: Color(0xFF94A3B8), size: 22),
         onTap: () => _navigateTo(context, index),
       ),
-      if (!isLast) const Divider(height: 1, indent: 68, endIndent: 16),
+      if (!isLast)
+        const Divider(height: 1, indent: 68, endIndent: 16, color: Color(0xFFF1F5F9)),
     ]);
   }
 
@@ -325,7 +430,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text('Cerrar sesión', style: GoogleFonts.poppins(
           fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
         content: Text('¿Estás seguro que deseas cerrar sesión de la unidad?',
@@ -353,8 +458,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
+              backgroundColor: const Color(0xFFDC2626),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
             child: Text('Salir', style: GoogleFonts.poppins(
               color: Colors.white, fontWeight: FontWeight.w700)),
           ),
@@ -368,23 +473,32 @@ class _StatItem extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
+  final Color color;
 
   const _StatItem({
     required this.icon,
     required this.label,
     required this.value,
+    this.color = const Color(0xFF0C4198),
   });
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Icon(icon, color: AppColors.primary, size: 20),
-        const SizedBox(height: 4),
+        Container(
+          padding: const EdgeInsets.all(7),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.1),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, color: color, size: 19),
+        ),
+        const SizedBox(height: 5),
         Text(value, style: GoogleFonts.poppins(
-          fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+          fontSize: 13.5, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A))),
         Text(label, style: GoogleFonts.poppins(
-          fontSize: 9, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
+          fontSize: 9.5, color: const Color(0xFF64748B), fontWeight: FontWeight.w600)),
       ],
     );
   }

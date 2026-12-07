@@ -37,14 +37,18 @@ class PassengerAccessScreen extends ConsumerWidget {
         ? info!['tipo_institucional'].toString().toUpperCase()
         : (user?.roleLabel ?? '');
 
+    const Color primaryBlue = Color(0xFF0C4198);
+    final Color statusColor =
+        isFacialOperational ? const Color(0xFF16A34A) : const Color(0xFFDC2626);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: Text(
           strings.campusAccess,
           style: const TextStyle(
-            color: AppColors.primary,
-            fontWeight: FontWeight.bold,
+            color: Color(0xFF0F172A),
+            fontWeight: FontWeight.w800,
             fontSize: 18,
           ),
         ),
@@ -53,7 +57,7 @@ class PassengerAccessScreen extends ConsumerWidget {
         centerTitle: false,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -62,201 +66,289 @@ class PassengerAccessScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(22),
                 border: Border.all(
-                  color: isFacialOperational ? AppColors.success.withValues(alpha: 0.5) : Colors.red.withValues(alpha: 0.5),
-                  width: 2,
+                  color: statusColor.withValues(alpha: 0.35),
+                  width: 1.5,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.02),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  )
+                    color: statusColor.withValues(alpha: 0.08),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
                 ],
               ),
               child: Column(
                 children: [
-                  Icon(
-                    isFacialOperational ? Icons.face_retouching_natural : Icons.face_retouching_off,
-                    size: 64,
-                    color: isFacialOperational ? AppColors.success : Colors.red,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    strings.facialTitle,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      isFacialOperational
+                          ? Icons.face_retouching_natural
+                          : Icons.face_retouching_off,
+                      size: 46,
+                      color: statusColor,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 14),
+                  Text(
+                    strings.facialTitle,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF0F172A),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
                   Text(
                     strings.facialSubtitle,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: isFacialOperational ? AppColors.success.withValues(alpha: 0.1) : Colors.red.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(20),
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: Color(0xFF64748B),
+                      height: 1.4,
                     ),
-                    child: Text(
-                      isFacialOperational ? strings.facialOk : strings.facialFail,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: isFacialOperational ? AppColors.success : Colors.red,
-                      ),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: statusColor.withValues(alpha: 0.3)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: statusColor,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 7),
+                        Text(
+                          isFacialOperational ? strings.facialOk : strings.facialFail,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: statusColor,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-                        const SizedBox(height: 24),
-            
+
+            const SizedBox(height: 18),
+
             // Credencial Biométrica Digital
             Container(
-              padding: const EdgeInsets.all(28),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.02),
-                    blurRadius: 15,
+                    color: primaryBlue.withValues(alpha: 0.08),
+                    blurRadius: 18,
                     offset: const Offset(0, 8),
-                  )
+                  ),
                 ],
               ),
-              child: Column(
-                children: [
-                  // Encabezado Credencial
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Row(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: Column(
+                  children: [
+                    // Franja superior de Credencial
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFF0C4198), Color(0xFF062356)],
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Icon(Icons.shield_outlined, color: AppColors.primary, size: 18),
-                          SizedBox(width: 8),
-                          Text(
-                            'CREDENCIAL DIGITAL',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primary,
-                              letterSpacing: 0.8,
+                          const Row(
+                            children: [
+                              Icon(Icons.verified_user_outlined,
+                                  color: Colors.white, size: 17),
+                              SizedBox(width: 8),
+                              Text(
+                                'CREDENCIAL DIGITAL',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: isFacialOperational
+                                  ? const Color(0xFF69BD04).withValues(alpha: 0.25)
+                                  : const Color(0xFFEF4444).withValues(alpha: 0.25),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: isFacialOperational
+                                    ? const Color(0xFF69BD04)
+                                    : const Color(0xFFFCA5A5),
+                              ),
+                            ),
+                            child: Text(
+                              isFacialOperational ? 'VERIFICADA' : 'RESTRINGIDO',
+                              style: const TextStyle(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                                letterSpacing: 0.4,
+                              ),
                             ),
                           ),
                         ],
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: (isFacialOperational ? AppColors.success : Colors.red).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          isFacialOperational ? 'VERIFICADA' : 'RESTRINGIDO',
-                          style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                            color: isFacialOperational ? AppColors.success : Colors.red,
+                    ),
+
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 24, 22, 22),
+                      child: Column(
+                        children: [
+                          // Avatar o Inicial
+                          Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: isFacialOperational
+                                    ? const Color(0xFF69BD04)
+                                    : const Color(0xFFDC2626),
+                                width: 2.5,
+                              ),
+                            ),
+                            child: Container(
+                              width: 86,
+                              height: 86,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(
+                                  colors: [Color(0xFF0C4198), Color(0xFF062356)],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  displayName.isNotEmpty
+                                      ? displayName.substring(0, 1).toUpperCase()
+                                      : 'T',
+                                  style: const TextStyle(
+                                    fontSize: 36,
+                                    fontWeight: FontWeight.w900,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
+                          const SizedBox(height: 16),
 
-                  // Avatar o Inicial
-                  Container(
-                    width: 96,
-                    height: 96,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        colors: [AppColors.primary, AppColors.primaryDark],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primary.withValues(alpha: 0.2),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        )
-                      ],
-                    ),
-                    child: Center(
-                      child: Text(
-                        displayName.isNotEmpty
-                            ? displayName.substring(0, 1).toUpperCase()
-                            : 'T',
-                        style: const TextStyle(
-                          fontSize: 40,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
+                          // Nombre del Pasajero
+                          Text(
+                            displayName,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A),
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 8),
 
-                  // Nombre del Alumno
-                  Text(
-                    displayName,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 4),
+                          // Código y Rol en píldora
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEAF1FB),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              '$tipoInstitucional  •  ID: $studentCode',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: primaryBlue,
+                              ),
+                            ),
+                          ),
 
-                  // Código y Rol
-                  Text(
-                    '$tipoInstitucional  •  ID: $studentCode',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  if (!isFacialOperational && motivoAcceso != null && motivoAcceso.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      motivoAcceso,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.red,
-                        fontWeight: FontWeight.w600,
+                          if (!isFacialOperational &&
+                              motivoAcceso != null &&
+                              motivoAcceso.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(11),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFEF2F2),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                    color: const Color(0xFFDC2626)
+                                        .withValues(alpha: 0.35)),
+                              ),
+                              child: Text(
+                                motivoAcceso,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFFDC2626),
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+
+                          const SizedBox(height: 20),
+                          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                          const SizedBox(height: 18),
+
+                          // Instrucciones de uso biométrico
+                          const _InstructionRow(
+                            icon: Icons.directions_bus_filled_outlined,
+                            title: 'Al abordar el bus institucional',
+                            subtitle:
+                                'Ubíquese frente a la cámara de la cabina del conductor. Su ingreso al aforo se registrará automáticamente.',
+                          ),
+                          const SizedBox(height: 12),
+                          const _InstructionRow(
+                            icon: Icons.door_sliding_outlined,
+                            title: 'Ingreso peatonal al campus',
+                            subtitle:
+                                'Las cámaras de los accesos principales escanearán su rostro permitiendo la apertura de torniquetes automáticamente.',
+                          ),
+                        ],
                       ),
                     ),
                   ],
-                  const SizedBox(height: 24),
-
-                  const Divider(height: 1, color: AppColors.border),
-                  const SizedBox(height: 20),
-
-                  // Instrucciones de uso biométrico
-                  _InstructionRow(
-                    icon: Icons.directions_bus_filled_outlined,
-                    title: 'Al abordar el bus institucional',
-                    subtitle: 'Ubíquese frente a la cámara de la cabina del conductor. Su ingreso al aforo se registrará automáticamente.',
-                  ),
-                  const SizedBox(height: 16),
-                  _InstructionRow(
-                    icon: Icons.door_sliding_outlined,
-                    title: 'Ingreso peatonal al campus',
-                    subtitle: 'Las cámaras de los accesos principales escanearán su rostro permitiendo la apertura de torniquetes automáticamente.',
-                  ),
-                ],
+                ),
               ),
             ),
           ],
@@ -279,43 +371,53 @@ class _InstructionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: AppColors.primary.withValues(alpha: 0.05),
-            borderRadius: BorderRadius.circular(10),
+    const Color primaryBlue = Color(0xFF0C4198);
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEAF1FB),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(icon, color: primaryBlue, size: 19),
           ),
-          child: Icon(icon, color: AppColors.primary, size: 20),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0F172A),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textSecondary,
-                  height: 1.4,
+                const SizedBox(height: 3),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: Color(0xFF64748B),
+                    height: 1.4,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
