@@ -175,64 +175,112 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final routeDescription = 'Ruta activa · Turno ${data.routeTurn}';
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white, borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [BoxShadow(
-          color: Colors.black.withValues(alpha: 0.02), blurRadius: 8,
-          offset: const Offset(0, 3))],
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFF0C4198).withValues(alpha: 0.16), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0C4198).withValues(alpha: 0.06),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Column(
         children: [
           Row(children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F3F5),
-                borderRadius: BorderRadius.circular(12)),
-              child: const Icon(Icons.route_rounded,
-                color: Color(0xFF475569), size: 22),
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF0C4198), Color(0xFF1D4ED8)],
+                ),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: const Icon(Icons.route_rounded, color: Colors.white, size: 22),
             ),
             const SizedBox(width: 12),
-            Expanded(child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(data.routeName.toUpperCase(), style: GoogleFonts.poppins(
-                  fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-                Text(routeDescription, style: GoogleFonts.poppins(
-                  fontSize: 11, color: AppColors.textMuted),
-                  maxLines: 1, overflow: TextOverflow.ellipsis),
-              ],
-            )),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    data.routeName.toUpperCase(),
+                    style: GoogleFonts.poppins(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF0F172A),
+                    ),
+                  ),
+                  Text(
+                    routeDescription,
+                    style: GoogleFonts.poppins(
+                      fontSize: 11.5,
+                      color: const Color(0xFF64748B),
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: const Color(0xFF2E7D32), borderRadius: BorderRadius.circular(6)),
-              child: Text('ACTIVA', style: GoogleFonts.poppins(
-                color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
+                color: const Color(0xFFDCFCE7),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFF69BD04).withValues(alpha: 0.5)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 6.5,
+                    height: 6.5,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF16A34A),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    'ACTIVA',
+                    style: GoogleFonts.poppins(
+                      color: const Color(0xFF15803D),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ]),
           const SizedBox(height: 14),
-          const Divider(height: 1, color: AppColors.border),
+          const Divider(height: 1, color: Color(0xFFE2E8F0)),
           const SizedBox(height: 14),
           Row(children: [
             _InfoChip(
               icon: Icons.access_time_rounded,
               label: 'Inicio',
               value: data.routeStartTime,
+              accentColor: const Color(0xFF0C4198),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             _InfoChip(
               icon: Icons.location_on_rounded,
               label: 'Próximo paradero',
               value: currentStopName,
+              accentColor: const Color(0xFF0284C7),
             ),
-            const SizedBox(width: 12),
-            _InfoChip(
+            const SizedBox(width: 10),
+            const _InfoChip(
               icon: Icons.timer_rounded,
               label: 'Tiempo Estimado',
               value: '12 min',
+              accentColor: Color(0xFF16A34A),
             ),
           ]),
         ],
@@ -309,52 +357,99 @@ Widget _buildRouteCardError(String error) {
       : AppColors.success;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white, borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [BoxShadow(
-          color: Colors.black.withValues(alpha: 0.02), blurRadius: 8,
-          offset: const Offset(0, 3))],
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: afoColor.withValues(alpha: 0.25), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: afoColor.withValues(alpha: 0.07),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Icon(Icons.people_alt_rounded, color: AppColors.primary, size: 20),
-            const SizedBox(width: 8),
-            Text('AFORO', style: GoogleFonts.poppins(
-              fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-            const Spacer(),
-            Text('${(ratio * 100).toStringAsFixed(0)}%',
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: afoColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(Icons.people_alt_rounded, color: afoColor, size: 20),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              'AFORO EN VIVO',
               style: GoogleFonts.poppins(
-                fontSize: 20, fontWeight: FontWeight.w800, color: afoColor)),
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: const Color(0xFF0F172A),
+              ),
+            ),
+            const Spacer(),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: afoColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Text(
+                '${(ratio * 100).toStringAsFixed(0)}%',
+                style: GoogleFonts.poppins(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: afoColor,
+                ),
+              ),
+            ),
           ]),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           // Barra de aforo
           ClipRRect(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(8),
             child: LinearProgressIndicator(
               value: ratio.clamp(0.0, 1.0),
-              minHeight: 10,
-              backgroundColor: AppColors.border,
+              minHeight: 12,
+              backgroundColor: const Color(0xFFF1F5F9),
               valueColor: AlwaysStoppedAnimation<Color>(afoColor),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(children: [
-                const Icon(Icons.info_outline_rounded, color: AppColors.textMuted, size: 14),
+                const Icon(Icons.info_outline_rounded, color: Color(0xFF64748B), size: 14),
                 const SizedBox(width: 6),
-                Text('Registro automático por escaneo',
-                  style: GoogleFonts.poppins(fontSize: 10, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
+                Text(
+                  'Registro automático por escaneo',
+                  style: GoogleFonts.poppins(
+                    fontSize: 10.5,
+                    color: const Color(0xFF64748B),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ]),
-              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text('$count / $capacity', style: GoogleFonts.poppins(
-                  fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-              ]),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAF1FB),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '$count / $capacity plazas',
+                  style: GoogleFonts.poppins(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF0C4198),
+                  ),
+                ),
+              ),
             ],
           ),
         ],
@@ -367,20 +462,74 @@ Widget _buildRouteCardError(String error) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('ACCIONES RÁPIDAS', style: GoogleFonts.poppins(
-          fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+        Row(
+          children: [
+            Container(
+              width: 4,
+              height: 16,
+              decoration: BoxDecoration(
+                color: const Color(0xFF0C4198),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'ACCIONES RÁPIDAS',
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: const Color(0xFF0F172A),
+                letterSpacing: 0.4,
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 12),
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _QuickBtn(icon: Icons.face_rounded, label: 'Abordaje',
-              iconColor: AppColors.primary, onTap: () => widget.onNavigate?.call(3)),
-            _QuickBtn(icon: Icons.warning_amber_rounded, label: 'Incidencias',
-              iconColor: Colors.orange, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IncidentsScreen()))),
-            _QuickBtn(icon: Icons.history_rounded, label: 'Historial',
-              iconColor: Colors.blue, onTap: () => _showHistorySheet()),
-            _QuickBtn(icon: Icons.map_outlined, label: 'GPS',
-              iconColor: Colors.green, onTap: () => widget.onNavigate?.call(2)),
+            Expanded(
+              child: _QuickBtn(
+                icon: Icons.face_rounded,
+                label: 'Abordaje',
+                subtitle: 'Escanear rostro',
+                iconColor: const Color(0xFF0C4198),
+                onTap: () => widget.onNavigate?.call(3),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _QuickBtn(
+                icon: Icons.warning_amber_rounded,
+                label: 'Incidencias',
+                subtitle: 'Reportar alerta',
+                iconColor: const Color(0xFFEA580C),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const IncidentsScreen())),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _QuickBtn(
+                icon: Icons.history_rounded,
+                label: 'Historial',
+                subtitle: 'Ver viajes',
+                iconColor: const Color(0xFF0284C7),
+                onTap: () => _showHistorySheet(),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _QuickBtn(
+                icon: Icons.map_outlined,
+                label: 'GPS en vivo',
+                subtitle: 'Mapa de ruta',
+                iconColor: const Color(0xFF16A34A),
+                onTap: () => widget.onNavigate?.call(2),
+              ),
+            ),
           ],
         ),
       ],
@@ -443,28 +592,66 @@ class _InfoChip extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
-  const _InfoChip({required this.icon, required this.label, required this.value});
+  final Color accentColor;
+  const _InfoChip({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.accentColor = const Color(0xFF0C4198),
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF5F6F8),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0))),
-      child: Column(children: [
-        Icon(icon, color: const Color(0xFF475569), size: 18),
-        const SizedBox(height: 6),
-        Text(label, style: GoogleFonts.poppins(
-          fontSize: 9, color: AppColors.textMuted, fontWeight: FontWeight.w500)),
-        const SizedBox(height: 2),
-        Text(value, style: GoogleFonts.poppins(
-          fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
-          textAlign: TextAlign.center, maxLines: 1,
-          overflow: TextOverflow.ellipsis),
-      ]),
-    ));
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 8),
+        decoration: BoxDecoration(
+          color: accentColor.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: accentColor.withValues(alpha: 0.18)),
+        ),
+        child: Column(children: [
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: accentColor.withValues(alpha: 0.12),
+                  blurRadius: 4,
+                ),
+              ],
+            ),
+            child: Icon(icon, color: accentColor, size: 16),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: GoogleFonts.poppins(
+              fontSize: 9,
+              color: const Color(0xFF64748B),
+              fontWeight: FontWeight.w600,
+            ),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: GoogleFonts.poppins(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+              color: const Color(0xFF0F172A),
+            ),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ]),
+      ),
+    );
   }
 }
 
@@ -509,28 +696,83 @@ class _StatCard extends StatelessWidget {
 class _QuickBtn extends StatelessWidget {
   final IconData icon;
   final String label;
+  final String subtitle;
   final Color iconColor;
   final VoidCallback? onTap;
-  const _QuickBtn({required this.icon, required this.label,
-    required this.iconColor, this.onTap});
+  const _QuickBtn({
+    required this.icon,
+    required this.label,
+    this.subtitle = '',
+    required this.iconColor,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(children: [
-        Container(
-          width: 58, height: 58,
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           decoration: BoxDecoration(
-            color: const Color(0xFFECEFF3),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE2E8F0), width: 1)),
-          child: Icon(icon, color: iconColor, size: 24),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: iconColor.withValues(alpha: 0.25), width: 1.2),
+            boxShadow: [
+              BoxShadow(
+                color: iconColor.withValues(alpha: 0.06),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: iconColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: iconColor, size: 22),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        color: const Color(0xFF0F172A),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (subtitle.isNotEmpty)
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          fontSize: 10.5,
+                          color: const Color(0xFF64748B),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-        const SizedBox(height: 6),
-        Text(label, style: GoogleFonts.poppins(
-          fontSize: 10, color: const Color(0xFF475569), fontWeight: FontWeight.w600)),
-      ]),
+      ),
     );
   }
 }
