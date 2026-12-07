@@ -486,7 +486,7 @@ class _DividerLabel extends StatelessWidget {
   }
 }
 
-class _EmailLoginForm extends StatelessWidget {
+class _EmailLoginForm extends StatefulWidget {
   final bool isLoading;
   final String? loadingAction;
   final TextEditingController emailCtrl;
@@ -502,13 +502,20 @@ class _EmailLoginForm extends StatelessWidget {
   });
 
   @override
+  State<_EmailLoginForm> createState() => _EmailLoginFormState();
+}
+
+class _EmailLoginFormState extends State<_EmailLoginForm> {
+  bool _obscurePassword = true;
+
+  @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TextField(
-          controller: emailCtrl,
-          enabled: !isLoading,
+          controller: widget.emailCtrl,
+          enabled: !widget.isLoading,
           keyboardType: TextInputType.emailAddress,
           decoration: const InputDecoration(
             labelText: 'Correo institucional',
@@ -517,19 +524,29 @@ class _EmailLoginForm extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         TextField(
-          controller: pwdCtrl,
-          enabled: !isLoading,
-          obscureText: true,
-          decoration: const InputDecoration(
+          controller: widget.pwdCtrl,
+          enabled: !widget.isLoading,
+          obscureText: _obscurePassword,
+          decoration: InputDecoration(
             labelText: 'Contrasena',
-            prefixIcon: Icon(Icons.lock_outline),
+            prefixIcon: const Icon(Icons.lock_outline),
+            suffixIcon: IconButton(
+              icon: Icon(
+                _obscurePassword
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+              ),
+              onPressed: () {
+                setState(() => _obscurePassword = !_obscurePassword);
+              },
+            ),
           ),
         ),
         const SizedBox(height: 14),
         SizedBox(
           height: 50,
           child: ElevatedButton(
-            onPressed: isLoading ? null : onEmailPressed,
+            onPressed: widget.isLoading ? null : widget.onEmailPressed,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
@@ -537,7 +554,7 @@ class _EmailLoginForm extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
               ),
             ),
-            child: isLoading && loadingAction == 'email'
+            child: widget.isLoading && widget.loadingAction == 'email'
                 ? const SizedBox(
                     width: 22,
                     height: 22,
