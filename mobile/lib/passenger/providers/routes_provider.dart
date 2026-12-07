@@ -2,7 +2,11 @@
 // Providers para rutas institucionales, filtrado por zona y suscripciones
 
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+import '../../core/constants/app_constants.dart';
+import '../../core/utils/auth_headers.dart';
 import '../../data/models/institution_route_model.dart';
 
 import '../../data/services/routes_api_service.dart';
