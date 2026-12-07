@@ -1182,4 +1182,80 @@ router.put('/pasajeros/notificaciones/leer-todas', async (req, res) => {
   }
 });
 
+// GET /api/pg/pasajeros/suscripciones?uid=...&email=... — rutas suscritas del pasajero
+router.get('/pasajeros/suscripciones', async (req, res) => {
+  const uidParam = String(req.query.uid || '').trim();
+  const emailParam = String(req.query.email || '').trim().toLowerCase();
+  if (!uidParam && !emailParam) {
+    return res.json({ status: 'OK', route_ids: [] });
+  }
+  try {
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS public.pasajero_rutas_suscritas (
+        pasajero_uid text PRIMARY KEY,
+        route_ids jsonb NOT NULL DEFAULT '[]'::jsonb,
+        actualizado_en timestamptz NOT NULL DEFAULT now()
+      )
+    `);
+    let targetUid = uidParam;
+    if (emailParam || uidParam) {
+      const uRes = await db.query(
+        `SELECT uid FROM public.usuarios WHERE uid = $1 OR ($2 <> '' AND LOWER(email) = $2) LIMIT 1`,
+        [uidParam, emailParam]
+      );
+      if (uRes.rowCount && uRes.rows[0].uid) {
+        targetUid = uRes.rows[0].uid;
+      }
+    }
+    const r = await db.query(
+      `SELECT route_ids FROM public.pasajero_rutas_suscritas WHERE pasajero_uid = $1`,
+      [targetUid]
+    );
+    const routeIds = r.rowCount && Array.isArray(r.rows[0].route_ids) ? r.rows[0].route_ids : [];
+    res.json({ status: 'OK', route_ids: routeIds });
+  } catch (err) {
+    res.status(500).json({ error: 'Error al obtener suscripciones', details: err.message });
+  }
+});
+
+// PUT /api/pg/pasajeros/suscripciones — guardar rutas suscritas del pasajero
+router.put('/pasajeros/suscripciones', async (req, res) => {
+  const uidParam = String(req.body?.uid || '').trim();
+  const emailParam = String(req.body?.email || '').trim().toLowerCase();
+  const rawIds = Array.isArray(req.body?.route_ids) ? req.body.route_ids : [];
+  const routeIds = [...new Set(rawIds.map((x) => String(x)).filter(Boolean))];
+  if (!uidParam && !emailParam) {
+    return res.json({ status: 'OK', route_ids: routeIds });
+  }
+  try {
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS public.pasajero_rutas_suscritas (
+        pasajero_uid text PRIMARY KEY,
+        route_ids jsonb NOT NULL DEFAULT '[]'::jsonb,
+        actualizado_en timestamptz NOT NULL DEFAULT now()
+      )
+    `);
+    let targetUid = uidParam;
+    if (emailParam || uidParam) {
+      const uRes = await db.query(
+        `SELECT uid FROM public.usuarios WHERE uid = $1 OR ($2 <> '' AND LOWER(email) = $2) LIMIT 1`,
+        [uidParam, emailParam]
+      );
+      if (uRes.rowCount && uRes.rows[0].uid) {
+        targetUid = uRes.rows[0].uid;
+      }
+    }
+    await db.query(
+      `INSERT INTO public.pasajero_rutas_suscritas (pasajero_uid, route_ids, actualizado_en)
+       VALUES ($1, $2::jsonb, NOW())
+       ON CONFLICT (pasajero_uid) DO UPDATE
+       SET route_ids = EXCLUDED.route_ids, actualizado_en = NOW()`,
+      [targetUid, JSON.stringify(routeIds)]
+    );
+    res.json({ status: 'OK', route_ids: routeIds });
+  } catch (err) {
+    res.status(500).json({ error: 'Error al guardar suscripciones', details: err.message });
+  }
+});
+
 module.exports = router;

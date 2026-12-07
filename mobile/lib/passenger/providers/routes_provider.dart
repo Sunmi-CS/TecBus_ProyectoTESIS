@@ -123,14 +123,62 @@ final currentTurnLabelProvider = Provider<String>((ref) {
 // ─── SUSCRIPCIONES ──────────────────────────────────────────────────────────
 
 class SubscribedRoutesNotifier extends StateNotifier<List<String>> {
-  SubscribedRoutesNotifier(List<String> initial) : super(initial);
+  final String _uid;
+  final String _email;
+
+  SubscribedRoutesNotifier(List<String> initial, this._uid, this._email)
+      : super(initial) {
+    _loadPersisted();
+  }
+
+  Future<void> _loadPersisted() async {
+    if (_uid.isEmpty && _email.isEmpty) return;
+    try {
+      final qs =
+          'uid=${Uri.encodeQueryComponent(_uid)}&email=${Uri.encodeQueryComponent(_email)}';
+      final url = Uri.parse(
+          '${AppConstants.postgrestBaseUrl}/api/pg/pasajeros/suscripciones?$qs');
+      final headers = await buildAuthHeaders();
+      final res =
+          await http.get(url, headers: headers).timeout(AppConstants.networkTimeout);
+      if (res.statusCode == 200) {
+        final decoded = json.decode(res.body);
+        final list = (decoded is Map<String, dynamic> && decoded['route_ids'] is List)
+            ? (decoded['route_ids'] as List).map((e) => e.toString()).toList()
+            : <String>[];
+        if (mounted) {
+          state = list;
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _persist(List<String> routeIds) async {
+    if (_uid.isEmpty && _email.isEmpty) return;
+    try {
+      final url = Uri.parse(
+          '${AppConstants.postgrestBaseUrl}/api/pg/pasajeros/suscripciones');
+      final headers = await buildAuthHeaders();
+      await http
+          .put(
+            url,
+            headers: {...headers, 'Content-Type': 'application/json'},
+            body: json.encode({
+              'uid': _uid,
+              'email': _email,
+              'route_ids': routeIds,
+            }),
+          )
+          .timeout(AppConstants.networkTimeout);
+    } catch (_) {}
+  }
 
   void toggle(String routeId) {
-    if (state.contains(routeId)) {
-      state = state.where((id) => id != routeId).toList();
-    } else {
-      state = [...state, routeId];
-    }
+    final next = state.contains(routeId)
+        ? state.where((id) => id != routeId).toList()
+        : [...state, routeId];
+    state = next;
+    _persist(next);
   }
 
   bool isSubscribed(String routeId) => state.contains(routeId);
@@ -141,6 +189,8 @@ final subscribedRoutesProvider =
   final user = ref.watch(currentUserProvider);
   return SubscribedRoutesNotifier(
     user?.subscribedRouteIds ?? [],
+    user?.id ?? '',
+    user?.email ?? '',
   );
 });
 
